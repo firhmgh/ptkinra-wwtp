@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, Lock, Eye, Activity } from "lucide-react";
+import { Plus, Lock, Eye } from "lucide-react";
 import type { RklSubmission, SessionUser } from "@/lib/types";
 import { RKL_STATUS_META, SLA_STATUS_META, tanggalWib } from "@/lib/format";
 import { Chip } from "@/components/kinra/Chip";
@@ -194,9 +194,6 @@ export function RklListClient({ user, initialData }: Props) {
           <Link href={`/rkl-rpl/${r.id}`} className="btn btn-secondary btn-sm">
             <Eye className="w-3.5 h-3.5" />
             <span>Detail</span>
-          </Link>
-          <Link href={`/monitoring?id=${r.id}`} className="icon-btn" title="Tracking 34 Langkah">
-            <Activity className="w-3.5 h-3.5" />
           </Link>
         </div>
       ),

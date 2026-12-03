@@ -6,19 +6,15 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   FolderKanban,
-  Activity,
   Mail,
   Building2,
   Droplets,
   FileCheck2,
   ClipboardCheck,
   Wind,
-  FileBarChart2,
   Archive,
   ShieldCheck,
   Users,
-  SlidersHorizontal,
-  Bell,
   LogOut,
   KeyRound,
   AlertTriangle,
@@ -115,20 +111,19 @@ export function AppShell({
         { href: "/", label: "Dashboard WWTP", icon: LayoutDashboard, roles: "all" },
         {
           href: "/rkl-rpl",
-          label: user.role === "tenant" ? "Pengajuan RKL-RPL Saya" : "RKL-RPL & Keranjang",
+          label: user.role === "tenant" ? "Pengajuan RKL-RPL" : "RKL-RPL & Keranjang",
           icon: FolderKanban,
           roles: "all",
         },
-        { href: "/monitoring", label: "Monitoring 34 Langkah", icon: Activity, roles: "all" },
         { href: "/surat-resmi", label: "Surat Resmi", icon: Mail, roles: "all" },
       ],
     },
     {
-      title: "Operasional & Tenant",
+      title: "Operasional & Lingkungan",
       items: [
         {
           href: "/tenant",
-          label: "Direktori Tenant",
+          label: "Profil Tenant",
           icon: Building2,
           roles: ["superadmin_it", "bmrti_it", "kasubag_ipal", "reviewer", "ketua_tim", "manajemen", "pemasaran", "spi"],
         },
@@ -141,45 +136,33 @@ export function AppShell({
         { href: "/laporan-semester", label: "Laporan Semesteran", icon: FileCheck2, roles: "all" },
         {
           href: "/checklist-audit",
-          label: "Checklist Audit & PTP",
+          label: "Checklist Audit Digital",
           icon: ClipboardCheck,
           roles: ["superadmin_it", "bmrti_it", "kasubag_ipal", "reviewer", "ketua_tim", "manajemen", "spi"],
         },
         { href: "/ispu", label: "Kualitas Udara ISPU", icon: Wind, roles: "all" },
-      ],
-    },
-    {
-      title: "Laporan & Arsip",
-      items: [
-        { href: "/laporan", label: "10 Modul Laporan", icon: FileBarChart2, roles: "all" },
         {
           href: "/arsip-dokumen",
           label: "Arsip & OneDrive",
           icon: Archive,
           roles: ["superadmin_it", "bmrti_it", "kasubag_ipal", "reviewer", "ketua_tim", "tenant", "manajemen", "spi"],
         },
-        {
-          href: "/audit-trail",
-          label: "Audit Trail Immutable",
-          icon: ShieldCheck,
-          roles: ["superadmin_it", "bmrti_it", "kasubag_ipal", "ketua_tim", "manajemen", "spi"],
-        },
       ],
     },
     {
-      title: "Pengaturan",
+      title: "Pengaturan & Audit",
       items: [
         {
-          href: "/pengaturan/pengguna",
-          label: "Pengguna & Review Akses",
-          icon: Users,
-          roles: ["superadmin_it", "bmrti_it"],
+          href: "/audit-trail",
+          label: "Audit SPI",
+          icon: ShieldCheck,
+          roles: ["superadmin_it", "bmrti_it", "spi"],
         },
         {
-          href: "/pengaturan/master",
-          label: "Master 34 Langkah & Status",
-          icon: SlidersHorizontal,
-          roles: ["superadmin_it", "bmrti_it", "kasubag_ipal"],
+          href: "/pengaturan/pengguna",
+          label: "Manajemen Pengguna",
+          icon: Users,
+          roles: ["superadmin_it", "bmrti_it"],
         },
         { href: "/ubah-sandi", label: "Ubah Kata Sandi", icon: KeyRound, roles: "all" },
       ],
@@ -345,19 +328,6 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2">
-            <Link
-              href="/notifikasi"
-              className="icon-btn relative"
-              aria-label="Notifikasi"
-              title="Notifikasi"
-            >
-              <Bell className="w-4 h-4" />
-              {unreadNotifications > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-jingga text-[#2b1d00] text-[10px] font-bold flex items-center justify-center">
-                  {unreadNotifications}
-                </span>
-              )}
-            </Link>
             <ThemeToggle />
             <div className="hidden md:flex items-center gap-2.5 pl-2 ml-1 border-l border-[var(--line)]">
               <div className="w-9 h-9 rounded-full bg-tosca text-white font-bold text-xs flex items-center justify-center shrink-0">
@@ -420,8 +390,7 @@ export function AppShell({
         {[
           { href: "/", label: "Beranda", icon: LayoutDashboard },
           { href: "/rkl-rpl", label: "RKL-RPL", icon: FolderKanban },
-          { href: "/surat-resmi", label: "Surat", icon: Mail },
-          { href: "/laporan", label: "Laporan", icon: FileBarChart2 },
+          { href: "/laporan-semester", label: "Semester", icon: FileCheck2 },
           { href: "/ispu", label: "ISPU", icon: Wind },
         ].map((tab) => {
           const active = tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
