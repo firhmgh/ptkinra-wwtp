@@ -396,8 +396,8 @@ export function AppShell({
           </div>
         )}
 
-        {/* Content */}
-        <main className="flex-1 w-full max-w-[1400px] mx-auto px-4 lg:px-9 pt-6 pb-24 lg:pb-14">
+        {/* Content — Full-width horizontal layout */}
+        <main className="flex-1 w-full px-4 lg:px-7 pt-5 pb-20 lg:pb-10">
           {(pageTitle || eyebrow) && (
             <div className="mb-6 no-print">
               {eyebrow && <div className="eyebrow mb-1">{eyebrow}</div>}
