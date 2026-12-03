@@ -76,8 +76,32 @@ export function RklDetailClient({
   const canUnlock =
     (user.role === "ketua_tim" || user.role === "superadmin_it") && Boolean(sub.locked_by_user_id);
 
+  // Pemetaan 6 Tahap Inti (Benchmark Alur AMDALNET -> 34 Langkah Pasti KINRA)
+  const STAGES = [
+    { no: 1, label: "1. Pengajuan", min: 1, max: 4 },
+    { no: 2, label: "2. Verifikasi", min: 5, max: 9 },
+    { no: 3, label: "3. Perbaikan", min: 10, max: 14 },
+    { no: 4, label: "4. Persetujuan Ketua", min: 15, max: 16 },
+    { no: 5, label: "5. Sidang & Direktur", min: 17, max: 28 },
+    { no: 6, label: "6. Terbit SK & Arsip", min: 29, max: 34 },
+  ];
+
+  const nextActionHint = canClaim
+    ? "Tindakan Lanjutan: Klik 'Ambil & Kunci Berkas' untuk memulai pemeriksaan kelengkapan administratif."
+    : canVerify
+    ? "Tindakan Lanjutan: Periksa kelengkapan dokumen, lalu nyatakan 'Lengkap & Benar' atau 'Kembalikan ke Tenant' dengan catatan wajib."
+    : canTenantRevise
+    ? "Tindakan Lanjutan: Baca catatan pemeriksa dan unggah dokumen perbaikan sebelum batas SLA 10 hari kerja."
+    : canKetua
+    ? "Tindakan Lanjutan: Tinjau hasil verifikasi reviewer dan berikan persetujuan Ketua Tim (Segregation of Duty)."
+    : canDirektur
+    ? "Tindakan Lanjutan: Telaah kesimpulan sidang dan terbitkan Persetujuan Lingkungan Kawasan atau penolakan."
+    : sub.status === "selesai" || sub.status === "disetujui"
+    ? "Status Proses: Persetujuan Lingkungan Kawasan telah diterbitkan. Surat resmi dan arsip tersedia untuk diunduh."
+    : "Status Proses: Berkas sedang berada pada tahap penanggung jawab terkait. Pantau progres pada matriks langkah di bawah.";
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header ringkas */}
       <div className="card flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -93,6 +117,39 @@ export function RklDetailClient({
           <Chip tone={stMeta.tone} label={stMeta.label} />
           <Chip tone={slaMeta.tone} label={sub.sla_label || slaMeta.label} />
           <Chip tone="brand" label={`Langkah ${sub.current_step_number}/34 (${sub.progress_percent}%)`} />
+        </div>
+      </div>
+
+      {/* Stepper Horizontal 6 Tahap Inti (Benchmark Alur AMDALNET) + Tindakan Lanjutan */}
+      <div className="card py-4 space-y-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
+          {STAGES.map((stg) => {
+            const isDone = sub.current_step_number > stg.max || sub.status === "selesai";
+            const isCurrent =
+              sub.current_step_number >= stg.min &&
+              sub.current_step_number <= stg.max &&
+              sub.status !== "selesai";
+            return (
+              <div
+                key={stg.no}
+                className={`px-3 py-2 rounded-smcard border text-xs ${
+                  isCurrent
+                    ? "border-brand bg-[color-mix(in_srgb,var(--brand)_10%,var(--surface-2))] font-bold text-ink"
+                    : isDone
+                    ? "border-good/40 bg-[color-mix(in_srgb,var(--good)_8%,var(--surface-2))] text-ink"
+                    : "border-[var(--line)] bg-surface-2 text-muted"
+                }`}
+              >
+                <div className="truncate">{stg.label}</div>
+                <div className="font-mono text-[10px] opacity-80 mt-0.5">
+                  {isDone ? "Selesai" : isCurrent ? "Tahap Aktif" : `Langkah ${stg.min}–${stg.max}`}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="text-xs text-ink-2 pt-1 border-t border-[var(--line)]">
+          <strong className="text-brand">Panduan Alur:</strong> {nextActionHint}
         </div>
       </div>
 
