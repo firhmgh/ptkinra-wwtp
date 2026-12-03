@@ -20,8 +20,6 @@ import {
   SlidersHorizontal,
   Bell,
   LogOut,
-  PanelLeftClose,
-  PanelLeftOpen,
   KeyRound,
   AlertTriangle,
 } from "lucide-react";
@@ -200,48 +198,69 @@ export function AppShell({
         }`}
       >
         {/* Brand Block Tosca */}
-        <div
-          className={`flex items-center shrink-0 ${
-            collapsed ? "flex-col justify-center gap-2 px-2 py-3" : "justify-between px-4 py-4"
-          }`}
-          style={{ background: "var(--tosca)", color: "var(--on-tosca)" }}
-        >
-          {!collapsed ? (
-            <div className="min-w-0">
+        {collapsed ? (
+          <div className="bg-[var(--tosca)] h-16 px-2 flex items-center justify-center shrink-0">
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              title="Buka sidebar"
+              aria-label="Buka sidebar"
+              className="w-12 h-10 flex items-center justify-center rounded-[10px] hover:bg-white/10 transition-colors"
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/brand/kinra-logo-tosca.png"
                 alt="KINRA"
-                className="w-[152px] h-auto"
+                width={44}
+                height={17}
+                className="h-auto w-[44px]"
               />
-              <div className="font-mono text-[10px] uppercase tracking-[0.14em] opacity-90 mt-1">
-                DASHBOARD WWTP · IPAL
-              </div>
+            </button>
+          </div>
+        ) : (
+          <div className="bg-[var(--tosca)] px-4 py-3.5 flex flex-col justify-between shrink-0">
+            <div className="flex items-start justify-between gap-2">
+              <Link
+                href="/"
+                className="block min-w-0 hover:opacity-90 transition-opacity"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/brand/kinra-logo-tosca.png"
+                  alt="PT KINRA"
+                  width={156}
+                  height={62}
+                  className="object-contain w-[144px] h-auto"
+                />
+              </Link>
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                title="Ciutkan sidebar"
+                aria-label="Ciutkan sidebar"
+                className="w-8 h-8 -mr-1.5 -mt-1 hidden lg:flex items-center justify-center rounded-[10px] text-white opacity-85 hover:opacity-100 hover:bg-white/15 transition-colors shrink-0"
+              >
+                <svg
+                  className="w-4 h-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 15L5.25 12l7.5-7.5"
+                  />
+                </svg>
+              </button>
             </div>
-          ) : (
-            <div className="w-9 h-9 rounded-lg bg-white flex items-center justify-center p-1 shadow-sm">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/brand/kinra-logo.png"
-                alt="KINRA"
-                className="w-full h-full object-contain"
-              />
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            className="w-8 h-8 rounded-lg flex items-center justify-center bg-white/15 hover:bg-white/25 text-white shrink-0"
-            aria-label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
-            title={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="w-4 h-4" />
-            ) : (
-              <PanelLeftClose className="w-4 h-4" />
-            )}
-          </button>
-        </div>
+            <p className="mt-2 font-mono text-[9.5px] font-medium tracking-[0.12em] text-white/95 uppercase truncate">
+              DASHBOARD WWTP &middot; IPAL PT KINRA
+            </p>
+          </div>
+        )}
 
         {/* Navigation */}
         <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
