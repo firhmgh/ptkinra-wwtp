@@ -61,10 +61,10 @@
 }
 
 :root[data-theme="light"] {
-  --page: #eef3f3;
+  --page: #f6f8f8;
   --surface: #ffffff;
-  --surface-2: #f3f7f7;
-  --surface-3: #e4eded;
+  --surface-2: #f8fafa;
+  --surface-3: #edf2f2;
   --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(250, 252, 252, 0.96));
   --topbar-bg: rgba(238, 243, 243, 0.78);
   --ink: #0f2629;
