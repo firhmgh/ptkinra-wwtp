@@ -1,0 +1,88 @@
+/* ==========================================================================
+   KINRA Design Tokens — Identik dengan panduan-ui-ux-kinra.md & kinra-terbaru
+   Gelap sebagai default (:root), Terang setara ([data-theme="light"])
+   ========================================================================== */
+
+:root {
+  /* Warna Identitas Brand KINRA (Tetap di kedua tema) */
+  --merah: #f15a22;
+  --jingga: #fcaf17;
+  --biru: #32a3dc;
+  --tosca: #008187;
+  --abu: #4d4d4f;
+  --on-tosca: #ffffff;
+
+  /* Permukaan & Tinta — Dark Mode Default */
+  --page: #041214;
+  --surface: #0b1d20;
+  --surface-2: #10262a;
+  --surface-3: #163135;
+  --card-bg: linear-gradient(180deg, rgba(16, 40, 44, 0.9), rgba(9, 27, 30, 0.92));
+  --topbar-bg: rgba(4, 18, 20, 0.72);
+  --ink: #eef6f6;
+  --ink-2: #c2d3d4;
+  --muted: #86a0a2;
+  --brand: #3cc2c6;
+
+  --fg-rgb: 238, 246, 246;
+  --line-rgb: 190, 240, 240;
+  --line: rgba(190, 240, 240, 0.08);
+  --line-2: rgba(190, 240, 240, 0.14);
+
+  /* Status */
+  --good: #12b76a;
+  --warn: #fab219;
+  --serious: #ec835a;
+  --crit: #f04438;
+  --txt-good: #6fd3a8;
+  --txt-bad: #ff8a80;
+
+  /* Grafik (Tanpa Tosca) */
+  --s1: #2a96d0;
+  --s2: #e0700f;
+  --s3: #6f8385;
+
+  /* Bentuk, Jarak, Lapisan */
+  --radius: 18px;
+  --radius-sm: 12px;
+  --radius-ctl: 10px;
+  --sidebar: 248px;
+  --content-max: 1400px;
+  --gutter: 36px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --z-backdrop: 0;
+  --z-content: 1;
+  --z-sticky: 20;
+  --z-sidebar: 30;
+  --z-tabbar: 35;
+  --z-overlay: 50;
+  --z-toast: 100;
+}
+
+:root[data-theme="light"] {
+  --page: #eef3f3;
+  --surface: #ffffff;
+  --surface-2: #f3f7f7;
+  --surface-3: #e4eded;
+  --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(250, 252, 252, 0.96));
+  --topbar-bg: rgba(238, 243, 243, 0.78);
+  --ink: #0f2629;
+  --ink-2: #34494c;
+  --muted: #587073;
+  --brand: #00797e;
+
+  --fg-rgb: 15, 38, 41;
+  --line-rgb: 12, 60, 66;
+  --line: rgba(12, 60, 66, 0.08);
+  --line-2: rgba(12, 60, 66, 0.14);
+
+  --good: #0e9258;
+  --warn: #b77b06;
+  --serious: #c95b2c;
+  --crit: #d92d20;
+  --txt-good: #0b7a4a;
+  --txt-bad: #c4320a;
+
+  --s3: #7d8f91;
+}
