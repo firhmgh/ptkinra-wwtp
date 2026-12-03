@@ -9,13 +9,16 @@ export const dynamic = "force-dynamic";
 export default async function UtilitasPage() {
   const session = await getSession();
   if (!session) redirect("/login");
-  if (session.role === "tenant") redirect("/");
 
   const store = getDemoStore();
-  const totalWtp = store.utilityRecords.reduce((a, r) => a + r.wtp_clean_water_m3, 0);
-  const totalWwtp = store.utilityRecords.reduce((a, r) => a + r.wwtp_wastewater_m3, 0);
-  const totalKwh = store.utilityRecords.reduce((a, r) => a + r.electricity_kwh, 0);
-  const totalEmp = store.utilityRecords.reduce((a, r) => a + r.employees_wni + r.employees_wna, 0);
+  const records =
+    session.role === "tenant"
+      ? store.utilityRecords.filter((r) => r.tenant_id === session.tenant_id)
+      : store.utilityRecords;
+  const totalWtp = records.reduce((a, r) => a + r.wtp_clean_water_m3, 0);
+  const totalWwtp = records.reduce((a, r) => a + r.wwtp_wastewater_m3, 0);
+  const totalKwh = records.reduce((a, r) => a + r.electricity_kwh, 0);
+  const totalEmp = records.reduce((a, r) => a + r.employees_wni + r.employees_wna, 0);
 
   return (
     <AppShell
@@ -57,7 +60,7 @@ export default async function UtilitasPage() {
               </tr>
             </thead>
             <tbody>
-              {store.utilityRecords.map((u) => (
+              {records.map((u) => (
                 <tr key={u.id}>
                   <td className="font-semibold text-xs text-ink">{u.tenant_name}</td>
                   <td className="num">{angka(u.wtp_clean_water_m3)}</td>

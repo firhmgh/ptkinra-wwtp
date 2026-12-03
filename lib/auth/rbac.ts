@@ -1,4 +1,4 @@
-import type { SessionUser, UserRole } from "@/lib/types";
+import type { RklSubmission, SessionUser, UserRole } from "@/lib/types";
 
 export type AppPermission =
   | "rkl:submit"
@@ -22,6 +22,76 @@ export type AppPermission =
   | "users:manage"
   | "status_config:manage"
   | "audit:view_all";
+
+export const ROLE_ALLOWED_ROUTES: Record<UserRole, string[]> = {
+  superadmin_it: ["/", "/pengaturan/pengguna", "/arsip-dokumen", "/ispu", "/audit-trail", "/ubah-sandi"],
+  bmrti_it: ["/", "/pengaturan/pengguna", "/arsip-dokumen", "/ispu", "/audit-trail", "/ubah-sandi"],
+  kasubag_ipal: [
+    "/",
+    "/rkl-rpl",
+    "/surat-resmi",
+    "/tenant",
+    "/utilitas",
+    "/laporan-semester",
+    "/checklist-audit",
+    "/ispu",
+    "/arsip-dokumen",
+    "/ubah-sandi",
+  ],
+  reviewer: ["/", "/rkl-rpl", "/surat-resmi", "/ispu", "/arsip-dokumen", "/ubah-sandi"],
+  ketua_tim: [
+    "/",
+    "/rkl-rpl",
+    "/surat-resmi",
+    "/tenant",
+    "/laporan-semester",
+    "/checklist-audit",
+    "/ispu",
+    "/arsip-dokumen",
+    "/ubah-sandi",
+  ],
+  tenant: [
+    "/",
+    "/rkl-rpl",
+    "/surat-resmi",
+    "/utilitas",
+    "/laporan-semester",
+    "/ispu",
+    "/arsip-dokumen",
+    "/ubah-sandi",
+  ],
+  manajemen: [
+    "/",
+    "/rkl-rpl",
+    "/surat-resmi",
+    "/tenant",
+    "/utilitas",
+    "/laporan-semester",
+    "/ispu",
+    "/arsip-dokumen",
+    "/ubah-sandi",
+  ],
+  pemasaran: ["/", "/tenant", "/ubah-sandi"],
+  spi: [
+    "/",
+    "/rkl-rpl",
+    "/surat-resmi",
+    "/tenant",
+    "/utilitas",
+    "/laporan-semester",
+    "/checklist-audit",
+    "/arsip-dokumen",
+    "/audit-trail",
+    "/ubah-sandi",
+  ],
+};
+
+export function canAccessRoute(role: UserRole, pathname: string): boolean {
+  const allowed = ROLE_ALLOWED_ROUTES[role] || ["/", "/ubah-sandi"];
+  return allowed.some((base) =>
+    base === "/" ? pathname === "/" : pathname === base || pathname.startsWith(`${base}/`)
+  );
+}
 
 const ROLE_PERMISSIONS: Record<UserRole, AppPermission[]> = {
   superadmin_it: [
@@ -76,6 +146,19 @@ export function canAccessTenantRecord(user: SessionUser | null, recordTenantId: 
     return Boolean(user.tenant_id && recordTenantId && user.tenant_id === recordTenantId);
   }
   return true;
+}
+
+export function filterSubmissionsByRole(user: SessionUser, submissions: RklSubmission[]): RklSubmission[] {
+  if (user.role === "tenant") {
+    return submissions.filter((s) => s.tenant_id === user.tenant_id);
+  }
+  if (user.role === "reviewer") {
+    // Reviewer hanya melihat keranjang OPEN (menunggu_reviewer) + berkas yang dikunci olehnya sendiri
+    return submissions.filter(
+      (s) => s.status === "menunggu_reviewer" || s.locked_by_user_id === user.id
+    );
+  }
+  return submissions;
 }
 
 export function canApproveKetuaSoD(

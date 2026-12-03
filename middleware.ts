@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth/session";
+import { canAccessRoute } from "@/lib/auth/rbac";
 
 const PUBLIC_PATHS = [
   "/login",
@@ -41,7 +42,6 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // Paksa ganti kata sandi awal (@Kinra2026) sebelum mengakses halaman lain
   if (
     session.must_change_password &&
     pathname !== "/ubah-sandi" &&
@@ -54,6 +54,11 @@ export async function middleware(request: NextRequest) {
       );
     }
     return NextResponse.redirect(new URL("/ubah-sandi", request.url));
+  }
+
+  // Enforce RBAC route guard di sisi server
+  if (!pathname.startsWith("/api/") && !canAccessRoute(session.role, pathname)) {
+    return NextResponse.redirect(new URL("/", request.url));
   }
 
   return NextResponse.next();

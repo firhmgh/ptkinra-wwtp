@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
-import { hasPermission } from "@/lib/auth/rbac";
+import { filterSubmissionsByRole, hasPermission } from "@/lib/auth/rbac";
 import { appendAuditLog, getDemoStore, newId } from "@/lib/server/demo-store";
 import type { RklSubmission } from "@/lib/types";
 
@@ -10,10 +10,7 @@ export async function GET() {
     return NextResponse.json({ status: false, message: "Unauthorized" }, { status: 401 });
   }
   const store = getDemoStore();
-  const rows =
-    session.role === "tenant"
-      ? store.submissions.filter((s) => s.tenant_id === session.tenant_id)
-      : store.submissions;
+  const rows = filterSubmissionsByRole(session, store.submissions);
 
   return NextResponse.json({ status: true, data: rows });
 }

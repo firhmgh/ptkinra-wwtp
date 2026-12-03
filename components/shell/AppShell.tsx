@@ -19,16 +19,15 @@ import {
   KeyRound,
   AlertTriangle,
 } from "lucide-react";
-import type { SessionUser, UserRole } from "@/lib/types";
+import type { SessionUser } from "@/lib/types";
 import { ROLE_LABELS } from "@/lib/format";
+import { canAccessRoute } from "@/lib/auth/rbac";
 import { ThemeToggle } from "@/components/kinra/ThemeToggle";
 
 interface NavItem {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-  roles: UserRole[] | "all";
-  badge?: number;
 }
 
 interface NavGroup {
@@ -108,69 +107,37 @@ export function AppShell({
     {
       title: "Utama",
       items: [
-        { href: "/", label: "Dashboard WWTP", icon: LayoutDashboard, roles: "all" },
+        { href: "/", label: "Dashboard WWTP", icon: LayoutDashboard },
         {
           href: "/rkl-rpl",
           label: user.role === "tenant" ? "Pengajuan RKL-RPL" : "RKL-RPL & Keranjang",
           icon: FolderKanban,
-          roles: "all",
         },
-        { href: "/surat-resmi", label: "Surat Resmi", icon: Mail, roles: "all" },
+        { href: "/surat-resmi", label: "Surat Resmi", icon: Mail },
       ],
     },
     {
       title: "Operasional & Lingkungan",
       items: [
-        {
-          href: "/tenant",
-          label: "Profil Tenant",
-          icon: Building2,
-          roles: ["superadmin_it", "bmrti_it", "kasubag_ipal", "reviewer", "ketua_tim", "manajemen", "pemasaran", "spi"],
-        },
-        {
-          href: "/utilitas",
-          label: "Utilitas WTP/WWTP/Listrik",
-          icon: Droplets,
-          roles: ["superadmin_it", "bmrti_it", "kasubag_ipal", "reviewer", "ketua_tim", "manajemen", "pemasaran", "spi"],
-        },
-        { href: "/laporan-semester", label: "Laporan Semesteran", icon: FileCheck2, roles: "all" },
-        {
-          href: "/checklist-audit",
-          label: "Checklist Audit Digital",
-          icon: ClipboardCheck,
-          roles: ["superadmin_it", "bmrti_it", "kasubag_ipal", "reviewer", "ketua_tim", "manajemen", "spi"],
-        },
-        { href: "/ispu", label: "Kualitas Udara ISPU", icon: Wind, roles: "all" },
-        {
-          href: "/arsip-dokumen",
-          label: "Arsip & OneDrive",
-          icon: Archive,
-          roles: ["superadmin_it", "bmrti_it", "kasubag_ipal", "reviewer", "ketua_tim", "tenant", "manajemen", "spi"],
-        },
+        { href: "/tenant", label: "Profil Tenant", icon: Building2 },
+        { href: "/utilitas", label: "Utilitas WTP/WWTP/Listrik", icon: Droplets },
+        { href: "/laporan-semester", label: "Laporan Semesteran", icon: FileCheck2 },
+        { href: "/checklist-audit", label: "Checklist Audit Digital", icon: ClipboardCheck },
+        { href: "/ispu", label: "Kualitas Udara ISPU", icon: Wind },
+        { href: "/arsip-dokumen", label: "Arsip & OneDrive", icon: Archive },
       ],
     },
     {
       title: "Pengaturan & Audit",
       items: [
-        {
-          href: "/audit-trail",
-          label: "Audit SPI",
-          icon: ShieldCheck,
-          roles: ["superadmin_it", "bmrti_it", "spi"],
-        },
-        {
-          href: "/pengaturan/pengguna",
-          label: "Manajemen Pengguna",
-          icon: Users,
-          roles: ["superadmin_it", "bmrti_it"],
-        },
-        { href: "/ubah-sandi", label: "Ubah Kata Sandi", icon: KeyRound, roles: "all" },
+        { href: "/audit-trail", label: "Audit SPI", icon: ShieldCheck },
+        { href: "/pengaturan/pengguna", label: "Manajemen Pengguna", icon: Users },
+        { href: "/ubah-sandi", label: "Ubah Kata Sandi", icon: KeyRound },
       ],
     },
   ];
 
-  const isVisible = (roles: UserRole[] | "all") =>
-    roles === "all" || roles.includes(user.role);
+  const isVisible = (href: string) => canAccessRoute(user.role, href);
 
   return (
     <div className="min-h-screen flex bg-page text-ink">
@@ -247,7 +214,7 @@ export function AppShell({
         {/* Navigation */}
         <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
           {groups.map((grp) => {
-            const items = grp.items.filter((it) => isVisible(it.roles));
+            const items = grp.items.filter((it) => isVisible(it.href));
             if (items.length === 0) return null;
             return (
               <div key={grp.title}>
@@ -390,9 +357,13 @@ export function AppShell({
         {[
           { href: "/", label: "Beranda", icon: LayoutDashboard },
           { href: "/rkl-rpl", label: "RKL-RPL", icon: FolderKanban },
+          { href: "/tenant", label: "Tenant", icon: Building2 },
           { href: "/laporan-semester", label: "Semester", icon: FileCheck2 },
           { href: "/ispu", label: "ISPU", icon: Wind },
-        ].map((tab) => {
+        ]
+          .filter((tab) => isVisible(tab.href))
+          .slice(0, 4)
+          .map((tab) => {
           const active = tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
           const Icon = tab.icon;
           return (
