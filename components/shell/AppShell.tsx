@@ -65,7 +65,7 @@ export function AppShell({
   useEffect(() => {
     try {
       setCollapsed(localStorage.getItem("wwtp-sidebar-ciut") === "1");
-    } catch {}
+    } catch { }
   }, []);
 
   // Idle timeout 10 menit (peringatan pada menit ke-9)
@@ -99,7 +99,7 @@ export function AppShell({
     setCollapsed(next);
     try {
       localStorage.setItem("wwtp-sidebar-ciut", next ? "1" : "0");
-    } catch {}
+    } catch { }
   };
 
   const handleLogout = async () => {
@@ -120,7 +120,7 @@ export function AppShell({
           roles: "all",
         },
         { href: "/monitoring", label: "Monitoring 34 Langkah", icon: Activity, roles: "all" },
-        { href: "/surat-resmi", label: "Surat Resmi (5 Jenis)", icon: Mail, roles: "all" },
+        { href: "/surat-resmi", label: "Surat Resmi", icon: Mail, roles: "all" },
       ],
     },
     {
@@ -193,9 +193,8 @@ export function AppShell({
     <div className="min-h-screen flex bg-page text-ink">
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col sticky top-0 h-screen bg-surface border-r border-[var(--line)] transition-all duration-200 z-30 no-print ${
-          collapsed ? "w-16" : "w-[248px]"
-        }`}
+        className={`hidden lg:flex flex-col sticky top-0 h-screen bg-surface border-r border-[var(--line)] transition-all duration-200 z-30 no-print ${collapsed ? "w-16" : "w-[248px]"
+          }`}
       >
         {/* Brand Block Tosca */}
         {collapsed ? (
@@ -285,25 +284,23 @@ export function AppShell({
                         href={item.href}
                         aria-current={active ? "page" : undefined}
                         title={collapsed ? item.label : undefined}
-                        className={`flex items-center gap-2.5 min-h-[40px] px-2.5 rounded-[10px] text-[13px] font-semibold transition-all relative ${
-                          active
+                        className={`flex items-center gap-2.5 min-h-[40px] px-2.5 rounded-[10px] text-[13px] font-semibold transition-all relative ${active
                             ? "text-ink"
                             : "text-ink-2 hover:bg-surface-2 hover:text-ink"
-                        }`}
+                          }`}
                         style={
                           active
                             ? {
-                                background:
-                                  "linear-gradient(90deg, color-mix(in srgb, var(--brand) 16%, transparent), color-mix(in srgb, var(--brand) 2%, transparent))",
-                                borderLeft: "3px solid var(--brand)",
-                              }
+                              background:
+                                "linear-gradient(90deg, color-mix(in srgb, var(--brand) 16%, transparent), color-mix(in srgb, var(--brand) 2%, transparent))",
+                              borderLeft: "3px solid var(--brand)",
+                            }
                             : undefined
                         }
                       >
                         <Icon
-                          className={`w-[18px] h-[18px] shrink-0 ${
-                            active ? "text-brand" : "text-muted"
-                          }`}
+                          className={`w-[18px] h-[18px] shrink-0 ${active ? "text-brand" : "text-muted"
+                            }`}
                         />
                         {!collapsed && <span className="truncate flex-1">{item.label}</span>}
                       </Link>
@@ -433,9 +430,8 @@ export function AppShell({
             <Link
               key={tab.href}
               href={tab.href}
-              className={`flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold min-w-[56px] min-h-[44px] ${
-                active ? "text-brand" : "text-muted"
-              }`}
+              className={`flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold min-w-[56px] min-h-[44px] ${active ? "text-brand" : "text-muted"
+                }`}
             >
               <Icon className="w-5 h-5" />
               <span>{tab.label}</span>
