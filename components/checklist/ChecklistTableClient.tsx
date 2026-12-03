@@ -1,14 +1,52 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Printer, X } from "lucide-react";
 import type { AuditChecklist } from "@/lib/types";
 import { tanggalWib } from "@/lib/format";
 import { Chip } from "@/components/kinra/Chip";
 import { KinraDataTable, type DataColumn } from "@/components/kinra/KinraDataTable";
+import { KinraFilterBar, type FilterFieldConfig } from "@/components/kinra/KinraFilterBar";
 
 export function ChecklistTableClient({ checklists }: { checklists: AuditChecklist[] }) {
   const [printItem, setPrintItem] = useState<AuditChecklist | null>(null);
+  const [facilityFilter, setFacilityFilter] = useState("");
+  const [resultFilter, setResultFilter] = useState("");
+
+  const filtered = useMemo(() => {
+    return checklists.filter((c) => {
+      if (facilityFilter && c.facility_type !== facilityFilter) return false;
+      if (resultFilter && c.overall_status !== resultFilter) return false;
+      return true;
+    });
+  }, [checklists, facilityFilter, resultFilter]);
+
+  const filterFields: FilterFieldConfig[] = [
+    {
+      key: "facility",
+      label: "Fasilitas",
+      allLabel: "Semua Fasilitas",
+      options: [
+        { value: "wwtp", label: "WWTP / IPAL" },
+        { value: "wtp", label: "WTP / Air Bersih" },
+        { value: "genset", label: "Pemanasan Genset" },
+      ],
+      value: facilityFilter,
+      onChange: setFacilityFilter,
+    },
+    {
+      key: "result",
+      label: "Hasil Pemeriksaan",
+      allLabel: "Semua Hasil",
+      options: [
+        { value: "normal", label: "Normal" },
+        { value: "perlu_tindakan", label: "Perlu Tindakan" },
+        { value: "kritis", label: "Kritis" },
+      ],
+      value: resultFilter,
+      onChange: setResultFilter,
+    },
+  ];
 
   const columns: DataColumn<AuditChecklist>[] = [
     {
@@ -71,11 +109,19 @@ export function ChecklistTableClient({ checklists }: { checklists: AuditChecklis
   ];
 
   return (
-    <>
+    <div className="space-y-4">
+      <KinraFilterBar
+        fields={filterFields}
+        activeCount={[facilityFilter, resultFilter].filter(Boolean).length}
+        onReset={() => {
+          setFacilityFilter("");
+          setResultFilter("");
+        }}
+      />
       <div className="card">
         <KinraDataTable
           title="Checklist Audit Digital WWTP, WTP, & Pemanasan Genset (Mode Trial Run Hybrid)"
-          data={checklists}
+          data={filtered}
           columns={columns}
           searchKeys={["checklist_code", "facility_type", "recorded_by_name", "ptp_number"]}
           searchPlaceholder="Cari kode ceklis, fasilitas, petugas, atau nomor PTP..."
@@ -158,6 +204,6 @@ export function ChecklistTableClient({ checklists }: { checklists: AuditChecklis
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }

@@ -3,11 +3,12 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, Lock, Eye, RotateCcw } from "lucide-react";
+import { Plus, Lock, Eye } from "lucide-react";
 import type { RklStatus, RklSubmission, SessionUser, SlaStatus } from "@/lib/types";
 import { RKL_STATUS_META, SLA_STATUS_META, tanggalWib } from "@/lib/format";
 import { Chip } from "@/components/kinra/Chip";
 import { KinraDataTable, type DataColumn } from "@/components/kinra/KinraDataTable";
+import { KinraFilterBar, type FilterFieldConfig } from "@/components/kinra/KinraFilterBar";
 
 interface Props {
   user: SessionUser;
@@ -80,9 +81,79 @@ export function RklListClient({ user, initialData }: Props) {
     };
   }, [rows, user.id]);
 
-  const hasActiveFilters = Boolean(
-    tenantFilter || statusFilter || faseFilter || reviewerFilter || slaFilter || yearFilter || tab !== "semua"
-  );
+  const activeFilterCount = [
+    tenantFilter,
+    statusFilter,
+    faseFilter,
+    reviewerFilter,
+    slaFilter,
+    yearFilter,
+    tab !== "semua" ? tab : "",
+  ].filter(Boolean).length;
+
+  const filterFields: FilterFieldConfig[] = [
+    ...(user.role !== "tenant"
+      ? [
+          {
+            key: "tenant",
+            label: "Tenant",
+            allLabel: "Semua Tenant",
+            options: tenantOptions.map((t) => ({ value: t.id, label: t.name })),
+            value: tenantFilter,
+            onChange: setTenantFilter,
+          },
+        ]
+      : []),
+    {
+      key: "status",
+      label: "Status Proses",
+      allLabel: "Semua Status",
+      options: (Object.keys(RKL_STATUS_META) as RklStatus[]).map((k) => ({
+        value: k,
+        label: RKL_STATUS_META[k].label,
+      })),
+      value: statusFilter,
+      onChange: setStatusFilter,
+    },
+    {
+      key: "fase",
+      label: "Tahapan (34 Langkah)",
+      allLabel: "Semua Fase (1–34)",
+      options: FASE_OPTIONS.map((f) => ({ value: f.id, label: f.label })),
+      value: faseFilter,
+      onChange: setFaseFilter,
+    },
+    {
+      key: "reviewer",
+      label: "Reviewer",
+      allLabel: "Semua Reviewer",
+      options: [
+        { value: "__unclaimed__", label: "Belum Diklaim (OPEN)" },
+        ...reviewerOptions.map((rev) => ({ value: rev.id, label: rev.name })),
+      ],
+      value: reviewerFilter,
+      onChange: setReviewerFilter,
+    },
+    {
+      key: "sla",
+      label: "Status SLA",
+      allLabel: "Semua SLA",
+      options: (Object.keys(SLA_STATUS_META) as SlaStatus[]).map((k) => ({
+        value: k,
+        label: SLA_STATUS_META[k].label,
+      })),
+      value: slaFilter,
+      onChange: setSlaFilter,
+    },
+    {
+      key: "year",
+      label: "Tahun",
+      allLabel: "Semua Tahun",
+      options: yearOptions.map((y) => ({ value: y, label: y })),
+      value: yearFilter,
+      onChange: setYearFilter,
+    },
+  ];
 
   const resetFilters = () => {
     setTab("semua");
@@ -326,119 +397,12 @@ export function RklListClient({ user, initialData }: Props) {
         )}
       </div>
 
-      {/* Baris Filter Kombinasi Horizontal */}
-      <div className="card py-3.5 px-4">
-        <div className="flex flex-wrap items-end gap-2.5">
-          {user.role !== "tenant" && (
-            <div className="min-w-[170px] flex-1">
-              <label className="field-label text-[10px] mb-1">Tenant</label>
-              <select
-                value={tenantFilter}
-                onChange={(e) => setTenantFilter(e.target.value)}
-                className="input min-h-[36px] text-xs py-1.5"
-              >
-                <option value="">Semua Tenant</option>
-                {tenantOptions.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <div className="min-w-[155px] flex-1">
-            <label className="field-label text-[10px] mb-1">Status Proses</label>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="input min-h-[36px] text-xs py-1.5"
-            >
-              <option value="">Semua Status</option>
-              {(Object.keys(RKL_STATUS_META) as RklStatus[]).map((k) => (
-                <option key={k} value={k}>
-                  {RKL_STATUS_META[k].label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="min-w-[180px] flex-1">
-            <label className="field-label text-[10px] mb-1">Tahapan (34 Langkah)</label>
-            <select
-              value={faseFilter}
-              onChange={(e) => setFaseFilter(e.target.value)}
-              className="input min-h-[36px] text-xs py-1.5"
-            >
-              <option value="">Semua Fase (1–34)</option>
-              {FASE_OPTIONS.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="min-w-[155px] flex-1">
-            <label className="field-label text-[10px] mb-1">Reviewer</label>
-            <select
-              value={reviewerFilter}
-              onChange={(e) => setReviewerFilter(e.target.value)}
-              className="input min-h-[36px] text-xs py-1.5"
-            >
-              <option value="">Semua Reviewer</option>
-              <option value="__unclaimed__">Belum Diklaim (OPEN)</option>
-              {reviewerOptions.map((rev) => (
-                <option key={rev.id} value={rev.id}>
-                  {rev.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="min-w-[135px]">
-            <label className="field-label text-[10px] mb-1">Status SLA</label>
-            <select
-              value={slaFilter}
-              onChange={(e) => setSlaFilter(e.target.value)}
-              className="input min-h-[36px] text-xs py-1.5"
-            >
-              <option value="">Semua SLA</option>
-              {(Object.keys(SLA_STATUS_META) as SlaStatus[]).map((k) => (
-                <option key={k} value={k}>
-                  {SLA_STATUS_META[k].label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="min-w-[100px]">
-            <label className="field-label text-[10px] mb-1">Tahun</label>
-            <select
-              value={yearFilter}
-              onChange={(e) => setYearFilter(e.target.value)}
-              className="input min-h-[36px] text-xs py-1.5"
-            >
-              <option value="">Semua</option>
-              {yearOptions.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <button
-            type="button"
-            disabled={!hasActiveFilters}
-            onClick={resetFilters}
-            className="btn btn-secondary btn-sm disabled:opacity-40"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset Filter</span>
-          </button>
-        </div>
-      </div>
+      {/* Reusable Filter Bar KINRA */}
+      <KinraFilterBar
+        fields={filterFields}
+        activeCount={activeFilterCount}
+        onReset={resetFilters}
+      />
 
       {/* Tabel Utama Full-Width */}
       <div className="card">
