@@ -7,12 +7,9 @@ import {
   LayoutDashboard,
   FolderKanban,
   Mail,
-  Building2,
-  Droplets,
   FileCheck2,
   ClipboardCheck,
   Wind,
-  Archive,
   ShieldCheck,
   Users,
   LogOut,
@@ -119,12 +116,9 @@ export function AppShell({
     {
       title: "Operasional & Lingkungan",
       items: [
-        { href: "/tenant", label: "Profil Tenant", icon: Building2 },
-        { href: "/utilitas", label: "Utilitas WTP/WWTP/Listrik", icon: Droplets },
         { href: "/laporan-semester", label: "Laporan Semesteran", icon: FileCheck2 },
         { href: "/checklist-audit", label: "Checklist Audit Digital", icon: ClipboardCheck },
         { href: "/ispu", label: "Kualitas Udara ISPU", icon: Wind },
-        { href: "/arsip-dokumen", label: "Arsip & OneDrive", icon: Archive },
       ],
     },
     {
@@ -357,7 +351,6 @@ export function AppShell({
         {[
           { href: "/", label: "Beranda", icon: LayoutDashboard },
           { href: "/rkl-rpl", label: "RKL-RPL", icon: FolderKanban },
-          { href: "/tenant", label: "Tenant", icon: Building2 },
           { href: "/laporan-semester", label: "Semester", icon: FileCheck2 },
           { href: "/ispu", label: "ISPU", icon: Wind },
         ]

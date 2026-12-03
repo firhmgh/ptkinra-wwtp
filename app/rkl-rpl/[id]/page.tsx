@@ -25,7 +25,6 @@ export default async function RklDetailPage({ params }: { params: { id: string }
     <AppShell
       user={session}
       eyebrow={`Detail RKL-RPL · ${sub.register_number}`}
-      pageTitle={sub.project_title}
     >
       <RklDetailClient
         user={session}
