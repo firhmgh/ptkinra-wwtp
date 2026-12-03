@@ -4,11 +4,12 @@ import React, { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<"dark" | "light">("light");
 
   useEffect(() => {
     const current = document.documentElement.getAttribute("data-theme");
-    if (current === "light") setTheme("light");
+    if (current === "dark") setTheme("dark");
+    else setTheme("light");
   }, []);
 
   const toggle = () => {

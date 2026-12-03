@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const themeCookie = cookies().get("kinra_tema")?.value;
-  const theme = themeCookie === "light" ? "light" : "dark";
+  const theme = themeCookie === "dark" ? "dark" : "light";
 
   return (
     <html

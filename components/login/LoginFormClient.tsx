@@ -176,7 +176,7 @@ export function LoginFormClient({ nextUrl }: LoginFormClientProps) {
           <div className="lg:hidden flex flex-col items-center mb-5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/brand/kinra-logo-putih.png"
+              src="/brand/kinra-logo.png"
               alt="KINRA"
               className="w-36 h-auto mb-2"
             />
@@ -216,7 +216,7 @@ export function LoginFormClient({ nextUrl }: LoginFormClientProps) {
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   placeholder="Contoh: 22000016 atau hse.demo@unilever-smk.example"
-                  className="input pl-10 min-h-[50px]"
+                  className="input input-with-icon min-h-[48px]"
                   autoComplete="username"
                   required
                   autoFocus
@@ -236,7 +236,7 @@ export function LoginFormClient({ nextUrl }: LoginFormClientProps) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="input pl-10 pr-11 min-h-[50px]"
+                  className="input input-with-icon input-with-right-icon min-h-[48px]"
                   autoComplete="current-password"
                   required
                 />

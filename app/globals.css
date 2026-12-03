@@ -53,23 +53,24 @@ body {
    ========================================================================== */
 .card {
   position: relative;
-  background: var(--card-bg);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 1px 2px rgba(var(--line-rgb), 0.05);
 }
 
 .tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  gap: 14px;
 }
 
 .tile-value {
-  font-size: 30px;
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -77,15 +78,18 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 16px;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
   border-radius: var(--radius-ctl);
   font-size: 13px;
   font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
-  transition: all 0.18s var(--ease);
+  transition: all 0.16s var(--ease);
   border: 1px solid transparent;
+  flex-shrink: 0;
 }
 
 .btn-primary {
@@ -140,14 +144,23 @@ body {
 
 .input {
   width: 100%;
-  min-height: 42px;
+  min-height: 40px;
   padding: 8px 12px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-ctl);
   background: var(--surface-2);
   border: 1px solid var(--line-2);
   color: var(--ink);
-  font-size: 14px;
+  font-size: 13.5px;
+  line-height: 1.4;
   transition: border-color 0.16s var(--ease), box-shadow 0.16s var(--ease);
+}
+
+.input-with-icon {
+  padding-left: 40px !important;
+}
+
+.input-with-right-icon {
+  padding-right: 44px !important;
 }
 
 .input:focus {

@@ -257,6 +257,7 @@ export function RklListClient({ user, initialData }: Props) {
           searchKeys={["register_number", "tenant_name", "project_title", "locked_by_name"]}
           searchPlaceholder="Cari nomor register, tenant, judul kegiatan, atau reviewer..."
           exportFileName="daftar-rkl-rpl-kinra"
+          onRowClick={(r) => router.push(`/rkl-rpl/${r.id}`)}
         />
       </div>
 
