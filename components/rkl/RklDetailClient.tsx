@@ -37,6 +37,7 @@ export function RklDetailClient({
 }: Props) {
   const router = useRouter();
   const [sub, setSub] = useState(initialSubmission);
+  const [activeTab, setActiveTab] = useState<"matriks" | "catatan" | "dokumen">("matriks");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
@@ -282,20 +283,46 @@ export function RklDetailClient({
         </div>
       )}
 
-      {/* Grid: Matriks 34 Langkah & Catatan/Dokumen */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="card lg:col-span-2">
-          <h3 className="text-base font-bold text-ink mb-3">
-            Matriks Pelacakan 34 Langkah RKL-RPL Rinci
-          </h3>
-          <div className="table-wrap max-h-[520px] overflow-y-auto">
+      {/* Konten Utama Full-Width Horizontal (Tab Horizontal, Tanpa Susunan Kolom Vertikal) */}
+      <div className="card space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-3">
+          <div className="seg" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "matriks"}
+              onClick={() => setActiveTab("matriks")}
+            >
+              Matriks 34 Langkah ({steps.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "catatan"}
+              onClick={() => setActiveTab("catatan")}
+            >
+              Riwayat Catatan Pemeriksa ({initialNotes.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "dokumen"}
+              onClick={() => setActiveTab("dokumen")}
+            >
+              Dokumen &amp; Versi ({initialDocs.length})
+            </button>
+          </div>
+        </div>
+
+        {activeTab === "matriks" && (
+          <div className="table-wrap">
             <table className="tbl">
               <thead>
                 <tr>
                   <th>No</th>
                   <th>Fase</th>
-                  <th>Tahapan (Konfigurabel TBD-02)</th>
-                  <th>PJ</th>
+                  <th>Tahapan (34 Langkah Pasti)</th>
+                  <th>Penanggung Jawab</th>
                   <th>SLA</th>
                   <th>Status</th>
                 </tr>
@@ -306,12 +333,16 @@ export function RklDetailClient({
                   const active = st.step_number === sub.current_step_number && sub.status !== "selesai";
                   return (
                     <tr key={st.step_number}>
-                      <td className="font-mono text-xs font-bold">{String(st.step_number).padStart(2, "0")}</td>
-                      <td className="text-[11px] text-muted">{st.phase_label}</td>
+                      <td className="font-mono text-xs font-bold whitespace-nowrap">
+                        {String(st.step_number).padStart(2, "0")}
+                      </td>
+                      <td className="text-xs text-muted whitespace-nowrap">{st.phase_label}</td>
                       <td className="text-xs font-medium text-ink">{st.step_title}</td>
-                      <td className="font-mono text-[11px]">{st.responsible_role}</td>
-                      <td className="font-mono text-xs">{st.sla_days > 0 ? `${st.sla_days}H` : "–"}</td>
-                      <td>
+                      <td className="font-mono text-xs whitespace-nowrap">{st.responsible_role}</td>
+                      <td className="font-mono text-xs whitespace-nowrap">
+                        {st.sla_days > 0 ? `${st.sla_days} Hari` : "–"}
+                      </td>
+                      <td className="whitespace-nowrap">
                         <Chip
                           tone={done ? "good" : active ? "brand" : "na"}
                           label={done ? "Selesai" : active ? "Berjalan" : "Belum"}
@@ -323,60 +354,95 @@ export function RklDetailClient({
               </tbody>
             </table>
           </div>
-        </div>
+        )}
 
-        <div className="space-y-5">
-          <div className="card">
-            <h3 className="text-base font-bold text-ink mb-3">Riwayat Catatan Pemeriksa (Immutable)</h3>
-            {initialNotes.length === 0 ? (
-              <p className="text-xs text-muted">Belum ada catatan pemeriksaan untuk berkas ini.</p>
-            ) : (
-              <div className="space-y-3">
-                {initialNotes.map((n) => (
-                  <div key={n.id} className="p-3 rounded-smcard bg-surface-2 border border-[var(--line)]">
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="text-xs font-bold text-ink">{n.reviewer_name_snapshot}</span>
-                      <span className="font-mono text-[10.5px] text-muted">{n.reviewer_nik_snapshot}</span>
-                    </div>
-                    <p className="text-xs text-ink-2 leading-relaxed">{n.note_text}</p>
-                    <div className="text-[10.5px] text-muted mt-1.5 font-mono">
-                      {tanggalWib(n.created_at, true)} · Putaran #{n.revision_round}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+        {activeTab === "catatan" && (
+          <div className="table-wrap">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>Waktu (WIB)</th>
+                  <th>Pemeriksa</th>
+                  <th>NIK SAP</th>
+                  <th>Putaran</th>
+                  <th>Keputusan</th>
+                  <th>Catatan Pemeriksaan</th>
+                </tr>
+              </thead>
+              <tbody>
+                {initialNotes.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="text-center py-8 text-xs text-muted">
+                      Belum ada catatan pemeriksaan untuk berkas ini.
+                    </td>
+                  </tr>
+                ) : (
+                  initialNotes.map((n) => (
+                    <tr key={n.id}>
+                      <td className="text-xs whitespace-nowrap">{tanggalWib(n.created_at, true)}</td>
+                      <td className="text-xs font-semibold text-ink whitespace-nowrap">
+                        {n.reviewer_name_snapshot}
+                      </td>
+                      <td className="font-mono text-xs text-muted whitespace-nowrap">
+                        {n.reviewer_nik_snapshot || "–"}
+                      </td>
+                      <td className="font-mono text-xs whitespace-nowrap">#{n.revision_round}</td>
+                      <td className="whitespace-nowrap">
+                        <Chip tone="brand" label={n.decision.replace(/_/g, " ")} />
+                      </td>
+                      <td className="text-xs text-ink-2">{n.note_text}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
+        )}
 
-          <div className="card">
-            <h3 className="text-base font-bold text-ink mb-3">Dokumen &amp; Versi (Zero-Deletion)</h3>
-            {initialDocs.length === 0 ? (
-              <p className="text-xs text-muted">Belum ada dokumen terlampir.</p>
-            ) : (
-              <div className="space-y-2.5">
-                {initialDocs.map((d) => (
-                  <div key={d.id} className="p-3 rounded-smcard bg-surface-2 border border-[var(--line)] text-xs">
-                    <div className="font-semibold text-ink truncate">{d.original_filename}</div>
-                    <div className="flex flex-wrap items-center gap-2 mt-1.5">
-                      <Chip
-                        tone={d.control_stamp === "KADALUARSA" ? "na" : "good"}
-                        label={`v${d.version_number} · ${d.control_stamp}`}
-                      />
-                      <span className="font-mono text-[11px] text-muted">
-                        {formatBytes(d.original_size_bytes)}
-                      </span>
-                    </div>
-                    {d.onedrive_web_url && (
-                      <div className="mt-1.5 font-mono text-[11px] text-brand">
-                        Arsip OneDrive: Terlampir (DEMO)
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
+        {activeTab === "dokumen" && (
+          <div className="table-wrap">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>Nama Berkas</th>
+                  <th>Versi &amp; Cap</th>
+                  <th className="num">Ukuran</th>
+                  <th>Status Arsip</th>
+                  <th>Tanggal Unggah</th>
+                </tr>
+              </thead>
+              <tbody>
+                {initialDocs.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="text-center py-8 text-xs text-muted">
+                      Belum ada dokumen terlampir.
+                    </td>
+                  </tr>
+                ) : (
+                  initialDocs.map((d) => (
+                    <tr key={d.id}>
+                      <td className="text-xs font-semibold text-ink">{d.original_filename}</td>
+                      <td className="whitespace-nowrap">
+                        <Chip
+                          tone={d.control_stamp === "KADALUARSA" ? "na" : "good"}
+                          label={`v${d.version_number} · ${d.control_stamp}`}
+                        />
+                      </td>
+                      <td className="num">{formatBytes(d.original_size_bytes)}</td>
+                      <td className="whitespace-nowrap">
+                        <Chip
+                          tone={d.storage_status === "archived_onedrive" ? "brand" : "info"}
+                          label={d.storage_status.replace(/_/g, " ").toUpperCase()}
+                        />
+                      </td>
+                      <td className="text-xs whitespace-nowrap">{tanggalWib(d.created_at)}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
