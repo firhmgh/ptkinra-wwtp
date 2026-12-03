@@ -39,7 +39,6 @@ Seluruh akun wajib mengganti kata sandi pada login pertama melalui `/ubah-sandi`
 | `kasubag_ipal` | `22000016` | Asrul Hakim Matondang (Reviewer #1) |
 | `reviewer` | `22000019` | Ananda S. Lubis (Reviewer #2) |
 | `reviewer` | `22000037` | Arie Satrya Yus (Reviewer #3) |
-| `reviewer` | `99000008` | Tata Pratama `[DEMO TBD-03]` (Reviewer #4) |
 | `ketua_tim` | `22000015` | Tahan Franciskus Sianturi |
 | `manajemen` | `22000005` | Alwin Abdi (Direktur) |
 | `pemasaran` | `99000011` | PIC Validasi Pemasaran `[DEMO]` |
