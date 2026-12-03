@@ -120,7 +120,6 @@ export function AppShell({
           label: user.role === "tenant" ? "Pengajuan RKL-RPL Saya" : "RKL-RPL & Keranjang",
           icon: FolderKanban,
           roles: "all",
-          badge: user.role !== "tenant" && openBucketCount > 0 ? openBucketCount : undefined,
         },
         { href: "/monitoring", label: "Monitoring 34 Langkah", icon: Activity, roles: "all" },
         { href: "/surat-resmi", label: "Surat Resmi (5 Jenis)", icon: Mail, roles: "all" },
@@ -202,7 +201,9 @@ export function AppShell({
       >
         {/* Brand Block Tosca */}
         <div
-          className="flex items-center justify-between px-4 py-4 shrink-0"
+          className={`flex items-center shrink-0 ${
+            collapsed ? "flex-col justify-center gap-2 px-2 py-3" : "justify-between px-4 py-4"
+          }`}
           style={{ background: "var(--tosca)", color: "var(--on-tosca)" }}
         >
           {!collapsed ? (
@@ -218,13 +219,21 @@ export function AppShell({
               </div>
             </div>
           ) : (
-            <span className="font-mono font-bold text-sm tracking-tight mx-auto">WWTP</span>
+            <div className="w-9 h-9 rounded-lg bg-white flex items-center justify-center p-1 shadow-sm">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/kinra-logo.png"
+                alt="KINRA"
+                className="w-full h-full object-contain"
+              />
+            </div>
           )}
           <button
             type="button"
             onClick={toggleSidebar}
-            className="w-8 h-8 rounded-lg flex items-center justify-center bg-white/10 hover:bg-white/20 text-white shrink-0"
-            aria-label={collapsed ? "Buka sidebar" : "Ciutkan sidebar"}
+            className="w-8 h-8 rounded-lg flex items-center justify-center bg-white/15 hover:bg-white/25 text-white shrink-0"
+            aria-label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
+            title={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
           >
             {collapsed ? (
               <PanelLeftOpen className="w-4 h-4" />
@@ -277,14 +286,7 @@ export function AppShell({
                             active ? "text-brand" : "text-muted"
                           }`}
                         />
-                        {!collapsed && (
-                          <>
-                            <span className="truncate flex-1">{item.label}</span>
-                            {item.badge !== undefined && (
-                              <span className="nav-badge">{item.badge}</span>
-                            )}
-                          </>
-                        )}
+                        {!collapsed && <span className="truncate flex-1">{item.label}</span>}
                       </Link>
                     );
                   })}
@@ -324,9 +326,6 @@ export function AppShell({
                 </>
               )}
             </div>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-mono font-semibold bg-[color-mix(in_srgb,var(--jingga)_18%,transparent)] text-warn border border-[color-mix(in_srgb,var(--jingga)_45%,transparent)]">
-              MODE DEMO
-            </span>
           </div>
 
           <div className="flex items-center gap-2">

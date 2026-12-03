@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
-import { getDemoStore } from "@/lib/server/demo-store";
+import { getSupabaseAdmin } from "@/lib/server/supabase";
 import { AppShell } from "@/components/shell/AppShell";
 import { Chip } from "@/components/kinra/Chip";
 import { ROLE_LABELS } from "@/lib/format";
+import type { UserRole } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -12,20 +13,27 @@ export default async function PenggunaPage() {
   if (!session) redirect("/login");
   if (!["superadmin_it", "bmrti_it"].includes(session.role)) redirect("/");
 
-  const store = getDemoStore();
+  const admin = getSupabaseAdmin();
+  const { data: users } = admin
+    ? await admin
+        .from("wwtp_users")
+        .select("id, nik_sap, email, login_identifier, full_name, role, unit_kerja, is_rkl_reviewer, is_active")
+        .order("role", { ascending: true })
+    : { data: [] };
+
+  const list = users || [];
 
   return (
     <AppShell
       user={session}
       eyebrow="SOP-BMRTI-04 · Manajemen Hak Akses"
-      pageTitle="Daftar 16 Akun Pengguna (9 Role) & Review Berkala Hak Akses"
+      pageTitle="Daftar Akun Pengguna (Supabase Auth & 9 Role)"
     >
       <div className="card">
         <div className="table-wrap">
           <table className="tbl">
             <thead>
               <tr>
-                <th>Kode</th>
                 <th>Nama Lengkap</th>
                 <th>Login Identifier (NIK SAP / Email)</th>
                 <th>Role Sistem</th>
@@ -35,16 +43,12 @@ export default async function PenggunaPage() {
               </tr>
             </thead>
             <tbody>
-              {store.users.map((u) => (
+              {list.map((u) => (
                 <tr key={u.id}>
-                  <td className="font-mono text-xs text-muted">{u.code}</td>
-                  <td className="text-xs font-semibold text-ink">
-                    {u.full_name}
-                    {u.is_demo && <span className="ml-1.5 text-[10px] font-mono text-warn">[DEMO]</span>}
-                  </td>
+                  <td className="text-xs font-semibold text-ink">{u.full_name}</td>
                   <td className="font-mono text-xs text-brand">{u.login_identifier}</td>
                   <td>
-                    <Chip tone="info" label={ROLE_LABELS[u.role]} />
+                    <Chip tone="info" label={ROLE_LABELS[u.role as UserRole] || u.role} />
                   </td>
                   <td className="text-xs text-muted">{u.unit_kerja}</td>
                   <td>

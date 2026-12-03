@@ -215,7 +215,7 @@ export function LoginFormClient({ nextUrl }: LoginFormClientProps) {
                   type="text"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="Contoh: 22000016 atau hse.demo@unilever-smk.example"
+                  placeholder="Contoh: 22000016 atau hse@unilever-smk.example"
                   className="input input-with-icon min-h-[48px]"
                   autoComplete="username"
                   required
@@ -261,7 +261,7 @@ export function LoginFormClient({ nextUrl }: LoginFormClientProps) {
                 />
                 <span>Ingat Saya</span>
               </label>
-              <span className="text-[11px] font-mono text-muted">Sandi awal DEMO: @Kinra2026</span>
+              <span className="text-[11px] font-mono text-muted">Autentikasi Supabase Auth</span>
             </div>
 
             {/* Kotak Verifikasi Aman PT KINRA (Default false sesuai PRD) */}

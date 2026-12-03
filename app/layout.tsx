@@ -21,6 +21,11 @@ export const metadata: Metadata = {
   title: "Dashboard WWTP / IPAL PT KINRA — KEK Sei Mangkei",
   description:
     "Sistem Informasi Lingkungan Hidup, Matriks 34 Langkah RKL-RPL Rinci, Administrasi Surat Resmi, Utilitas WTP/WWTP/Listrik, Checklist Audit, & ISPU PT Kawasan Industri Nusantara.",
+  icons: {
+    icon: "/brand/kinra-logo.png",
+    shortcut: "/brand/kinra-logo.png",
+    apple: "/brand/kinra-logo.png",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

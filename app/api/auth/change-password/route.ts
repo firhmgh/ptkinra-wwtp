@@ -4,12 +4,9 @@ import {
   createSessionToken,
   getSession,
 } from "@/lib/auth/session";
-import {
-  hashPassword,
-  validateNewPassword,
-  verifyPassword,
-} from "@/lib/auth/password";
-import { appendAuditLog, getDemoStore } from "@/lib/server/demo-store";
+import { hashPassword, validateNewPassword } from "@/lib/auth/password";
+import { getSupabaseAdmin } from "@/lib/server/supabase";
+import { createSupabaseAuthClient, toInternalAuthEmail } from "@/lib/auth/supabase-auth";
 import type { SessionUser } from "@/lib/types";
 
 export async function POST(request: Request) {
@@ -18,6 +15,14 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { status: false, message: "Sesi tidak valid." },
       { status: 401 }
+    );
+  }
+
+  const admin = getSupabaseAdmin();
+  if (!admin) {
+    return NextResponse.json(
+      { status: false, message: "Konfigurasi Supabase belum tersedia di server." },
+      { status: 503 }
     );
   }
 
@@ -49,34 +54,65 @@ export async function POST(request: Request) {
       );
     }
 
-    const store = getDemoStore();
-    const user = store.users.find((u) => u.id === session.id);
-    if (!user) {
+    const { data: user, error: userErr } = await admin
+      .from("wwtp_users")
+      .select("*")
+      .eq("id", session.id)
+      .single();
+
+    if (userErr || !user) {
       return NextResponse.json(
         { status: false, message: "Akun tidak ditemukan." },
         { status: 404 }
       );
     }
 
-    if (!verifyPassword(currentPassword, user.password_hash)) {
+    // Verifikasi kata sandi saat ini melalui Supabase Auth
+    const authEmail =
+      user.email || (user.nik_sap ? toInternalAuthEmail(user.nik_sap) : user.login_identifier);
+    const authClient = createSupabaseAuthClient();
+    const { error: verifyErr } = await authClient.auth.signInWithPassword({
+      email: authEmail,
+      password: currentPassword,
+    });
+
+    if (verifyErr) {
       return NextResponse.json(
         { status: false, message: "Kata sandi saat ini tidak sesuai." },
         { status: 400 }
       );
     }
 
-    user.password_hash = hashPassword(newPassword);
-    user.must_change_password = false;
-    user.token_version += 1;
+    // Perbarui kata sandi langsung di Supabase Auth
+    const { error: updateAuthErr } = await admin.auth.admin.updateUserById(user.id, {
+      password: newPassword,
+    });
+    if (updateAuthErr) {
+      return NextResponse.json(
+        { status: false, message: `Gagal memperbarui sandi di Supabase Auth: ${updateAuthErr.message}` },
+        { status: 500 }
+      );
+    }
+
+    const nextVersion = (user.token_version || 1) + 1;
+    await admin
+      .from("wwtp_users")
+      .update({
+        password_hash: hashPassword(newPassword),
+        must_change_password: false,
+        password_changed_at: new Date().toISOString(),
+        token_version: nextVersion,
+      })
+      .eq("id", user.id);
 
     const updatedSession: SessionUser = {
       ...session,
       must_change_password: false,
-      token_version: user.token_version,
+      token_version: nextVersion,
     };
     const token = await createSessionToken(updatedSession);
 
-    appendAuditLog({
+    await admin.from("wwtp_audit_logs").insert({
       actor_user_id: user.id,
       actor_identifier: user.login_identifier,
       actor_name: user.full_name,
@@ -84,7 +120,7 @@ export async function POST(request: Request) {
       action_code: "PASSWORD_CHANGE",
       entity_type: "wwtp_users",
       entity_id: user.id,
-      after_data: { must_change_password: false, token_version: user.token_version },
+      after_data: { must_change_password: false, token_version: nextVersion },
       ip_address: request.headers.get("x-forwarded-for") || "127.0.0.1",
     });
 

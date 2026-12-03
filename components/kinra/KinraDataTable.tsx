@@ -37,7 +37,7 @@ interface KinraDataTableProps<T extends { id?: string | number }> {
 
 export function KinraDataTable<T extends { id?: string | number }>({
   title = "Laporan Dashboard WWTP / IPAL PT KINRA",
-  sourceLabel = "Sumber: Database Dashboard WWTP PT KINRA (Dataset DEMO)",
+  sourceLabel = "Sumber: Database Dashboard WWTP PT KINRA",
   data,
   columns,
   searchKeys,

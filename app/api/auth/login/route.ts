@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { getDemoStore, appendAuditLog } from "@/lib/server/demo-store";
-import { verifyPassword } from "@/lib/auth/password";
+import { getSupabaseAdmin } from "@/lib/server/supabase";
+import { createSupabaseAuthClient, toInternalAuthEmail } from "@/lib/auth/supabase-auth";
 import { buildSessionCookieOptions, createSessionToken } from "@/lib/auth/session";
-import type { SessionUser } from "@/lib/types";
+import type { SessionUser, UserRole } from "@/lib/types";
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MINUTES = 15;
@@ -21,17 +21,27 @@ export async function POST(request: Request) {
       );
     }
 
-    const normalizedId = rawId.toLowerCase();
-    const store = getDemoStore();
-    const user = store.users.find(
-      (u) =>
-        u.login_identifier.toLowerCase() === normalizedId ||
-        (u.nik_sap && u.nik_sap.toLowerCase() === normalizedId) ||
-        (u.email && u.email.toLowerCase() === normalizedId)
-    );
+    const admin = getSupabaseAdmin();
+    if (!admin) {
+      return NextResponse.json(
+        { status: false, message: "Konfigurasi server Supabase belum tersedia." },
+        { status: 503 }
+      );
+    }
 
-    if (!user) {
-      appendAuditLog({
+    const normalizedId = rawId.toLowerCase();
+
+    // 1. Cari profil pengguna di public.wwtp_users berdasarkan login_identifier, nik_sap, atau email
+    const { data: user, error: queryErr } = await admin
+      .from("wwtp_users")
+      .select("*")
+      .or(
+        `login_identifier.eq.${normalizedId},nik_sap.eq.${rawId},email.eq.${normalizedId}`
+      )
+      .maybeSingle();
+
+    if (queryErr || !user) {
+      await admin.from("wwtp_audit_logs").insert({
         actor_user_id: null,
         actor_identifier: rawId,
         actor_name: "Tidak Dikenal",
@@ -57,18 +67,35 @@ export async function POST(request: Request) {
 
     if (user.locked_until && new Date(user.locked_until).getTime() > Date.now()) {
       return NextResponse.json(
-        { status: false, message: "Akun terkunci sementara karena terlalu banyak percobaan gagal. Coba lagi nanti." },
+        { status: false, message: "Akun terkunci sementara karena terlalu banyak percobaan gagal." },
         { status: 429 }
       );
     }
 
-    const valid = verifyPassword(password, user.password_hash);
-    if (!valid) {
-      user.failed_login_attempts += 1;
-      if (user.failed_login_attempts >= MAX_FAILED_ATTEMPTS) {
-        user.locked_until = new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000).toISOString();
-      }
-      appendAuditLog({
+    // 2. Autentikasi sungguhan ke Supabase Auth (auth.users)
+    const authEmail =
+      user.email ||
+      (user.nik_sap ? toInternalAuthEmail(user.nik_sap) : normalizedId);
+
+    const authClient = createSupabaseAuthClient();
+    const { data: authData, error: authErr } = await authClient.auth.signInWithPassword({
+      email: authEmail,
+      password,
+    });
+
+    if (authErr || !authData.user) {
+      const nextFailed = (user.failed_login_attempts || 0) + 1;
+      const lockedUntil =
+        nextFailed >= MAX_FAILED_ATTEMPTS
+          ? new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000).toISOString()
+          : null;
+
+      await admin
+        .from("wwtp_users")
+        .update({ failed_login_attempts: nextFailed, locked_until: lockedUntil })
+        .eq("id", user.id);
+
+      await admin.from("wwtp_audit_logs").insert({
         actor_user_id: user.id,
         actor_identifier: user.login_identifier,
         actor_name: user.full_name,
@@ -76,18 +103,25 @@ export async function POST(request: Request) {
         action_code: "LOGIN_FAIL",
         entity_type: "wwtp_users",
         entity_id: user.id,
-        after_data: { failed_attempts: user.failed_login_attempts },
+        after_data: { failed_attempts: nextFailed },
         ip_address: ip,
       });
+
       return NextResponse.json(
         { status: false, message: "NIK SAP / Email atau Kata Sandi salah." },
         { status: 401 }
       );
     }
 
-    user.failed_login_attempts = 0;
-    user.locked_until = null;
-    user.last_login_at = new Date().toISOString();
+    // 3. Reset counter gagal & catat last_login_at
+    await admin
+      .from("wwtp_users")
+      .update({
+        failed_login_attempts: 0,
+        locked_until: null,
+        last_login_at: new Date().toISOString(),
+      })
+      .eq("id", user.id);
 
     const sessionUser: SessionUser = {
       id: user.id,
@@ -99,17 +133,17 @@ export async function POST(request: Request) {
       full_name: user.full_name,
       unit_kerja: user.unit_kerja,
       jabatan: user.jabatan,
-      role: user.role,
-      is_rkl_reviewer: user.is_rkl_reviewer,
-      permission_overrides: user.permission_overrides,
-      must_change_password: user.must_change_password,
-      token_version: user.token_version,
-      is_demo: user.is_demo,
+      role: user.role as UserRole,
+      is_rkl_reviewer: Boolean(user.is_rkl_reviewer),
+      permission_overrides: user.permission_overrides || {},
+      must_change_password: Boolean(user.must_change_password),
+      token_version: user.token_version || 1,
+      is_demo: false,
     };
 
     const token = await createSessionToken(sessionUser);
 
-    appendAuditLog({
+    await admin.from("wwtp_audit_logs").insert({
       actor_user_id: user.id,
       actor_identifier: user.login_identifier,
       actor_name: user.full_name,
@@ -117,14 +151,14 @@ export async function POST(request: Request) {
       action_code: "LOGIN_OK",
       entity_type: "wwtp_users",
       entity_id: user.id,
-      after_data: { must_change_password: user.must_change_password },
+      after_data: { must_change_password: sessionUser.must_change_password, auth_uid: authData.user.id },
       ip_address: ip,
     });
 
     const response = NextResponse.json({
       status: true,
       user: sessionUser,
-      must_change_password: user.must_change_password,
+      must_change_password: sessionUser.must_change_password,
     });
     response.cookies.set({
       ...buildSessionCookieOptions(),
