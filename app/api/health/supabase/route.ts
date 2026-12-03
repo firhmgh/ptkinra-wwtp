@@ -1,15 +1,21 @@
 import { NextResponse } from "next/server";
-import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/server/supabase";
+import { getSupabaseAdmin, getSupabaseConfigStatus } from "@/lib/server/supabase";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const configured = isSupabaseConfigured();
-  if (!configured) {
-    return NextResponse.json({
-      status: "demo_mode",
-      supabase_project: "cswwjdnrubytizjqcqyh",
-      connected: false,
-      message: "Variabel lingkungan Supabase belum diisi; berjalan pada mode DEMO lokal yang konsisten dengan PRD v2.0.",
-    });
+  const cfg = getSupabaseConfigStatus();
+  if (!cfg.isConfigured) {
+    return NextResponse.json(
+      {
+        status: "misconfigured",
+        supabase_project: "cswwjdnrubytizjqcqyh",
+        connected: false,
+        missing_variables: cfg.missing,
+        message: `Variabel environment Supabase belum lengkap: ${cfg.missing.join(", ")}`,
+      },
+      { status: 503 }
+    );
   }
 
   try {
@@ -19,14 +25,17 @@ export async function GET() {
       status: error ? "connected_needs_migration" : "connected",
       supabase_project: "cswwjdnrubytizjqcqyh",
       connected: !error,
-      detail: error ? error.message : "Tabel wwtp_* siap.",
+      detail: error ? error.message : "Koneksi Supabase & tabel wwtp_* aktif.",
     });
   } catch (err) {
-    return NextResponse.json({
-      status: "error",
-      supabase_project: "cswwjdnrubytizjqcqyh",
-      connected: false,
-      detail: err instanceof Error ? err.message : "Unknown error",
-    });
+    return NextResponse.json(
+      {
+        status: "error",
+        supabase_project: "cswwjdnrubytizjqcqyh",
+        connected: false,
+        detail: err instanceof Error ? err.message : "Unknown error",
+      },
+      { status: 500 }
+    );
   }
 }
