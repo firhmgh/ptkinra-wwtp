@@ -1,17 +1,16 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowUpDown,
   Download,
   Search,
-  ChevronLeft,
-  ChevronRight,
   X,
   Printer,
   FileText,
 } from "lucide-react";
 import { excelSafe } from "@/lib/format";
+import { KinraPagination } from "@/components/kinra/KinraPagination";
 
 export interface DataColumn<T> {
   key: string;
@@ -50,6 +49,11 @@ export function KinraDataTable<T extends { id?: string | number }>({
   const [query, setQuery] = useState("");
   const [pageSize, setPageSize] = useState<number>(10);
   const [page, setPage] = useState<number>(1);
+
+  // Reset otomatis ke halaman pertama saat data/filter berubah
+  useEffect(() => {
+    setPage(1);
+  }, [data.length, query]);
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [exportOpen, setExportOpen] = useState(false);
@@ -308,60 +312,15 @@ export function KinraDataTable<T extends { id?: string | number }>({
         </table>
       </div>
 
-      {/* Footer Pagination */}
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted pt-1">
-        <div className="leading-relaxed">
-          Menampilkan{" "}
-          <strong className="text-ink tnum">
-            {sorted.length === 0 ? 0 : startIdx + 1}–
-            {Math.min(startIdx + pageSize, sorted.length)}
-          </strong>{" "}
-          dari <strong className="text-ink tnum">{sorted.length}</strong> data ·{" "}
-          <span>{sourceLabel}</span>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <label className="flex items-center gap-1.5">
-            <span>Baris:</span>
-            <select
-              value={pageSize}
-              onChange={(e) => {
-                setPageSize(Number(e.target.value));
-                setPage(1);
-              }}
-              className="bg-surface-2 border border-[var(--line-2)] rounded-md px-2 py-1 text-ink text-xs"
-            >
-              {[10, 25, 50, 100].map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <button
-            type="button"
-            disabled={safePage <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="icon-btn disabled:opacity-40"
-            aria-label="Halaman sebelumnya"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <span className="tnum px-1.5 text-ink font-semibold whitespace-nowrap">
-            {safePage} / {totalPages}
-          </span>
-          <button
-            type="button"
-            disabled={safePage >= totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="icon-btn disabled:opacity-40"
-            aria-label="Halaman berikutnya"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
+      {/* Reusable Pagination (10 / 15 / 20 / 30) */}
+      <KinraPagination
+        page={safePage}
+        pageSize={pageSize}
+        totalItems={sorted.length}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+        sourceLabel={sourceLabel}
+      />
 
       {/* Drawer Detail Record (Saat Baris Diklik) */}
       {selectedRow && (
