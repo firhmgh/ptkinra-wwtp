@@ -9,6 +9,7 @@ import { RKL_STATUS_META, SLA_STATUS_META, tanggalWib } from "@/lib/format";
 import { Chip } from "@/components/kinra/Chip";
 import { KinraDataTable, type DataColumn } from "@/components/kinra/KinraDataTable";
 import { KinraFilterBar, type FilterFieldConfig } from "@/components/kinra/KinraFilterBar";
+import { KinraTabs } from "@/components/kinra/KinraTabs";
 
 interface Props {
   user: SessionUser;
@@ -363,27 +364,19 @@ export function RklListClient({ user, initialData }: Props) {
 
       {/* Baris Tab Horizontal + Tombol Ajukan */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="seg" role="tablist">
-          {[
+        <KinraTabs
+          activeId={tab}
+          onChange={setTab}
+          ariaLabel="Filter status antrean RKL-RPL"
+          items={[
             { id: "semua", label: "Semua", count: rows.length },
             { id: "open", label: "Keranjang OPEN", count: counts.open },
             { id: "mine", label: "Tugas Saya", count: counts.mine },
             { id: "ketua", label: "Menunggu Ketua", count: counts.ketua },
             { id: "direktur", label: "Menunggu Direktur", count: counts.direktur },
             { id: "done", label: "Disetujui / Selesai", count: counts.done },
-          ].map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => setTab(t.id)}
-            >
-              <span>{t.label}</span>
-              <span className="font-mono text-[11px] opacity-80">({t.count})</span>
-            </button>
-          ))}
-        </div>
+          ]}
+        />
 
         {user.role === "tenant" && (
           <button

@@ -19,6 +19,7 @@ import type {
 } from "@/lib/types";
 import { RKL_STATUS_META, SLA_STATUS_META, formatBytes, tanggalWib } from "@/lib/format";
 import { Chip } from "@/components/kinra/Chip";
+import { KinraTabs } from "@/components/kinra/KinraTabs";
 
 interface Props {
   user: SessionUser;
@@ -286,32 +287,16 @@ export function RklDetailClient({
       {/* Konten Utama Full-Width Horizontal (Tab Horizontal, Tanpa Susunan Kolom Vertikal) */}
       <div className="card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-3">
-          <div className="seg" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "matriks"}
-              onClick={() => setActiveTab("matriks")}
-            >
-              Matriks 34 Langkah ({steps.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "catatan"}
-              onClick={() => setActiveTab("catatan")}
-            >
-              Riwayat Catatan Pemeriksa ({initialNotes.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "dokumen"}
-              onClick={() => setActiveTab("dokumen")}
-            >
-              Dokumen &amp; Versi ({initialDocs.length})
-            </button>
-          </div>
+          <KinraTabs
+            activeId={activeTab}
+            onChange={(id) => setActiveTab(id as "matriks" | "catatan" | "dokumen")}
+            ariaLabel="Tab detail RKL-RPL"
+            items={[
+              { id: "matriks", label: "Matriks 34 Langkah", count: steps.length },
+              { id: "catatan", label: "Riwayat Catatan Pemeriksa", count: initialNotes.length },
+              { id: "dokumen", label: "Dokumen & Versi", count: initialDocs.length },
+            ]}
+          />
         </div>
 
         {activeTab === "matriks" && (
