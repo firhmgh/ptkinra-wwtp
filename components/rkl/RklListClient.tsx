@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus, Lock, Eye } from "lucide-react";
@@ -9,11 +9,11 @@ import { RKL_STATUS_META, SLA_STATUS_META, tanggalWib } from "@/lib/format";
 import { Chip } from "@/components/kinra/Chip";
 import { KinraDataTable, type DataColumn } from "@/components/kinra/KinraDataTable";
 import { KinraFilterBar, type FilterFieldConfig } from "@/components/kinra/KinraFilterBar";
-import { KinraTabs } from "@/components/kinra/KinraTabs";
 
 interface Props {
   user: SessionUser;
   initialData: RklSubmission[];
+  initialTab?: string;
 }
 
 const FASE_OPTIONS = [
@@ -27,10 +27,14 @@ const FASE_OPTIONS = [
   { id: "8", label: "Fase 8 (Langkah 29–34): Keputusan & Arsip", min: 29, max: 34 },
 ];
 
-export function RklListClient({ user, initialData }: Props) {
+export function RklListClient({ user, initialData, initialTab = "semua" }: Props) {
   const router = useRouter();
   const [rows, setRows] = useState<RklSubmission[]>(initialData);
-  const [tab, setTab] = useState<string>("semua");
+  const [tab, setTab] = useState<string>(initialTab);
+
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
   const [tenantFilter, setTenantFilter] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [faseFilter, setFaseFilter] = useState<string>("");
@@ -71,16 +75,6 @@ export function RklListClient({ user, initialData }: Props) {
     });
     return Array.from(set).sort().reverse();
   }, [rows]);
-
-  const counts = useMemo(() => {
-    return {
-      open: rows.filter((r) => r.status === "menunggu_reviewer").length,
-      mine: rows.filter((r) => r.locked_by_user_id === user.id).length,
-      ketua: rows.filter((r) => r.status === "menunggu_ketua_tim").length,
-      direktur: rows.filter((r) => r.status === "menunggu_direktur").length,
-      done: rows.filter((r) => ["disetujui", "selesai"].includes(r.status)).length,
-    };
-  }, [rows, user.id]);
 
   const activeFilterCount = [
     tenantFilter,
@@ -362,23 +356,9 @@ export function RklListClient({ user, initialData }: Props) {
         </div>
       )}
 
-      {/* Baris Tab Horizontal + Tombol Ajukan */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <KinraTabs
-          activeId={tab}
-          onChange={setTab}
-          ariaLabel="Filter status antrean RKL-RPL"
-          items={[
-            { id: "semua", label: "Semua", count: rows.length },
-            { id: "open", label: "Keranjang OPEN", count: counts.open },
-            { id: "mine", label: "Tugas Saya", count: counts.mine },
-            { id: "ketua", label: "Menunggu Ketua", count: counts.ketua },
-            { id: "direktur", label: "Menunggu Direktur", count: counts.direktur },
-            { id: "done", label: "Disetujui / Selesai", count: counts.done },
-          ]}
-        />
-
-        {user.role === "tenant" && (
+      {/* Tombol Ajukan RKL-RPL Baru (Khusus Tenant) */}
+      {user.role === "tenant" && (
+        <div className="flex justify-end">
           <button
             type="button"
             onClick={() => setShowNewModal(true)}
@@ -387,8 +367,8 @@ export function RklListClient({ user, initialData }: Props) {
             <Plus className="w-4 h-4" />
             <span>Ajukan RKL-RPL Baru</span>
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Reusable Filter Bar KINRA */}
       <KinraFilterBar

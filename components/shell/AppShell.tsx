@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   LayoutDashboard,
   FolderKanban,
@@ -50,9 +50,43 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [idleWarning, setIdleWarning] = useState(false);
+  const [rklCounts, setRklCounts] = useState<{
+    semua: number;
+    open: number;
+    mine: number;
+    ketua: number;
+    direktur: number;
+    done: number;
+  } | null>(null);
+
+  const currentTab = pathname === "/rkl-rpl" ? searchParams.get("tab") || "semua" : "";
+
+  useEffect(() => {
+    if (!canAccessRoute(user.role, "/rkl-rpl")) return;
+    let active = true;
+    fetch("/api/rkl-rpl", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (!active || !json?.status || !Array.isArray(json.data)) return;
+        const rows = json.data as Array<{ status: string; locked_by_user_id: string | null }>;
+        setRklCounts({
+          semua: rows.length,
+          open: rows.filter((r) => r.status === "menunggu_reviewer").length,
+          mine: rows.filter((r) => r.locked_by_user_id === user.id).length,
+          ketua: rows.filter((r) => r.status === "menunggu_ketua_tim").length,
+          direktur: rows.filter((r) => r.status === "menunggu_direktur").length,
+          done: rows.filter((r) => ["disetujui", "selesai"].includes(r.status)).length,
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user.id, user.role, pathname]);
 
   useEffect(() => {
     try {
@@ -223,31 +257,71 @@ export function AppShell({
                         : pathname === item.href || pathname.startsWith(`${item.href}/`);
                     const Icon = item.icon;
                     return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        aria-current={active ? "page" : undefined}
-                        title={collapsed ? item.label : undefined}
-                        className={`flex items-center gap-2.5 min-h-[40px] px-2.5 rounded-[10px] text-[13px] font-semibold transition-all relative ${active
-                            ? "text-ink"
-                            : "text-ink-2 hover:bg-surface-2 hover:text-ink"
-                          }`}
-                        style={
-                          active
-                            ? {
-                              background:
-                                "linear-gradient(90deg, color-mix(in srgb, var(--brand) 16%, transparent), color-mix(in srgb, var(--brand) 2%, transparent))",
-                              borderLeft: "3px solid var(--brand)",
-                            }
-                            : undefined
-                        }
-                      >
-                        <Icon
-                          className={`w-[18px] h-[18px] shrink-0 ${active ? "text-brand" : "text-muted"
+                      <div key={item.href}>
+                        <Link
+                          href={item.href}
+                          aria-current={active ? "page" : undefined}
+                          title={collapsed ? item.label : undefined}
+                          className={`flex items-center gap-2.5 min-h-[40px] px-2.5 rounded-[10px] text-[13px] font-semibold transition-all relative ${active
+                              ? "text-ink"
+                              : "text-ink-2 hover:bg-surface-2 hover:text-ink"
                             }`}
-                        />
-                        {!collapsed && <span className="truncate flex-1">{item.label}</span>}
-                      </Link>
+                          style={
+                            active
+                              ? {
+                                background:
+                                  "linear-gradient(90deg, color-mix(in srgb, var(--brand) 16%, transparent), color-mix(in srgb, var(--brand) 2%, transparent))",
+                                borderLeft: "3px solid var(--brand)",
+                              }
+                              : undefined
+                          }
+                        >
+                          <Icon
+                            className={`w-[18px] h-[18px] shrink-0 ${active ? "text-brand" : "text-muted"
+                              }`}
+                          />
+                          {!collapsed && <span className="truncate flex-1">{item.label}</span>}
+                        </Link>
+
+                        {!collapsed && item.href === "/rkl-rpl" && (
+                          <div className="mt-1 ml-5 pl-2.5 border-l border-[var(--line)] space-y-0.5">
+                            {[
+                              { id: "semua", label: "Semua", href: "/rkl-rpl", count: rklCounts?.semua },
+                              { id: "open", label: "Keranjang OPEN", href: "/rkl-rpl?tab=open", count: rklCounts?.open },
+                              { id: "mine", label: "Tugas Saya", href: "/rkl-rpl?tab=mine", count: rklCounts?.mine },
+                              { id: "ketua", label: "Menunggu Ketua", href: "/rkl-rpl?tab=ketua", count: rklCounts?.ketua },
+                              { id: "direktur", label: "Menunggu Direktur", href: "/rkl-rpl?tab=direktur", count: rklCounts?.direktur },
+                              { id: "done", label: "Disetujui / Selesai", href: "/rkl-rpl?tab=done", count: rklCounts?.done },
+                            ].map((sub) => {
+                              const subActive = pathname === "/rkl-rpl" && currentTab === sub.id;
+                              return (
+                                <Link
+                                  key={sub.id}
+                                  href={sub.href}
+                                  className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors ${
+                                    subActive
+                                      ? "bg-tosca text-white font-semibold"
+                                      : "text-ink-2 hover:bg-[color-mix(in_srgb,var(--tosca)_10%,transparent)] hover:text-tosca font-medium"
+                                  }`}
+                                >
+                                  <span className="truncate">{sub.label}</span>
+                                  {sub.count !== undefined && (
+                                    <span
+                                      className={`font-mono text-[10.5px] px-1.5 py-0.5 rounded-full leading-none shrink-0 ${
+                                        subActive
+                                          ? "bg-white/20 text-white"
+                                          : "bg-surface-2 text-muted"
+                                      }`}
+                                    >
+                                      {sub.count}
+                                    </span>
+                                  )}
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
                     );
                   })}
                 </div>

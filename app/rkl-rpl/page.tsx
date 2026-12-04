@@ -7,12 +7,17 @@ import { RklListClient } from "@/components/rkl/RklListClient";
 
 export const dynamic = "force-dynamic";
 
-export default async function RklRplPage() {
+export default async function RklRplPage({
+  searchParams,
+}: {
+  searchParams?: { tab?: string };
+}) {
   const session = await getSession();
   if (!session) redirect("/login");
 
   const store = getDemoStore();
   const data = filterSubmissionsByRole(session, store.submissions);
+  const initialTab = searchParams?.tab || "semua";
 
   const openBucketCount = store.submissions.filter((s) => s.status === "menunggu_reviewer").length;
   const unreadNotif = store.notifications.filter(
@@ -27,7 +32,7 @@ export default async function RklRplPage() {
       eyebrow="Dokumen Lingkungan · Matriks 34 Langkah"
       pageTitle="Pengurusan RKL-RPL Rinci & Satu Keranjang Review"
     >
-      <RklListClient user={session} initialData={data} />
+      <RklListClient user={session} initialData={data} initialTab={initialTab} />
     </AppShell>
   );
 }
