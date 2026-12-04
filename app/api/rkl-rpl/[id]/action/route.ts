@@ -12,6 +12,7 @@ import {
   sanitizeFilename,
   verifyUploadedPdf,
 } from "@/lib/server/rkl-repo";
+import { RKL_DECISION } from "@/lib/rkl-ui";
 
 function fail(e: unknown) {
   const err = e instanceof RklError ? e : new RklError(500, "Terjadi kesalahan pada server.");
@@ -66,41 +67,69 @@ export async function POST(request: Request, { params }: { params: { id: string 
       }
       const docs = await listDocuments(sub.id);
       const latest = docs[docs.length - 1];
+      if (!latest) throw new RklError(409, "Pengajuan belum memiliki dokumen untuk diperiksa.");
 
-      if (action === "accept") {
-        await guardedUpdate(
-          ["sedang_diperiksa", "revisi_dikirim"],
-          { status: "disetujui", admin_verified_by_user_id: session.id, admin_verified_at: now, completed_at: now, sla_status: "selesai", current_step_number: 9, progress_percent: 100 },
-          (q) => q.eq("locked_by_user_id", session.id)
-        );
-      } else {
-        await guardedUpdate(
-          ["sedang_diperiksa", "revisi_dikirim"],
-          { status: "perlu_perbaikan", current_step_number: 10, progress_percent: 50 },
-          (q) => q.eq("locked_by_user_id", session.id)
-        );
-      }
+      const decision = action === "accept" ? RKL_DECISION.accept : RKL_DECISION.return;
+      const nextStatus = action === "accept" ? "disetujui" : "perlu_perbaikan";
+      const prevStatus = sub.status;
 
-      const { error: noteErr } = await sb.from("wwtp_rkl_review_notes").insert({
-        submission_id: sub.id,
-        revision_round: sub.revision_round,
-        stage_type: "verifikasi_admin",
-        decision: action === "accept" ? "diterima" : "dikembalikan",
-        checklist_snapshot: [],
-        note_text: note || "Dokumen dinyatakan sesuai.",
-        reviewer_user_id: session.id,
-        reviewer_name_snapshot: session.full_name,
-        reviewer_nik_snapshot: session.nik_sap || null,
-      });
-      if (noteErr) throw new RklError(500, `Gagal menyimpan catatan: ${noteErr.message}`);
-
-      await logEvent(
-        session,
-        sub.id,
-        action === "accept" ? "RKL_ACCEPT" : "RKL_RETURN",
-        { note: note || null, version: latest?.version_number ?? null, status: action === "accept" ? "disetujui" : "perlu_perbaikan" },
-        ip
+      // 1) Ubah status secara atomik (hanya jika masih dipegang reviewer ini & status belum berubah)
+      await guardedUpdate(
+        ["sedang_diperiksa", "revisi_dikirim"],
+        action === "accept"
+          ? { status: nextStatus, admin_verified_by_user_id: session.id, admin_verified_at: now, completed_at: now, sla_status: "selesai", current_step_number: 9, progress_percent: 100 }
+          : { status: nextStatus, current_step_number: 10, progress_percent: 50 },
+        (q) => q.eq("locked_by_user_id", session.id)
       );
+
+      // 2) Simpan catatan keputusan (immutable) + kronologi. Jika gagal, kembalikan status agar tidak ada keputusan tanpa catatan.
+      try {
+        const { error: noteErr } = await sb.from("wwtp_rkl_review_notes").insert({
+          submission_id: sub.id,
+          revision_round: sub.revision_round,
+          stage_type: "verifikasi_admin",
+          decision,
+          checklist_snapshot: [
+            { document_id: latest.id, version: latest.version_number, filename: latest.original_filename },
+          ],
+          note_text: note.length >= 10 ? note : "Dokumen dinyatakan sesuai.",
+          reviewer_user_id: session.id,
+          reviewer_name_snapshot: session.full_name,
+          reviewer_nik_snapshot: session.nik_sap || null,
+        });
+        if (noteErr) throw new RklError(500, `Gagal menyimpan catatan pemeriksaan: ${noteErr.message}`);
+
+        await logEvent(
+          session,
+          sub.id,
+          action === "accept" ? "RKL_ACCEPT" : "RKL_RETURN",
+          {
+            decision,
+            note: note || null,
+            document_id: latest.id,
+            version: latest.version_number,
+            filename: latest.original_filename,
+            status: nextStatus,
+          },
+          ip
+        );
+      } catch (err) {
+        await sb
+          .from("wwtp_rkl_submissions")
+          .update({
+            status: prevStatus,
+            admin_verified_by_user_id: null,
+            admin_verified_at: null,
+            completed_at: null,
+            sla_status: "aman",
+            current_step_number: 6,
+            progress_percent: 50,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", sub.id)
+          .eq("status", nextStatus);
+        throw err;
+      }
     } else if (action === "reupload") {
       if (session.role !== "tenant" || session.tenant_id !== sub.tenant_id) {
         throw new RklError(403, "Hanya Tenant pemilik pengajuan yang dapat mengunggah ulang.");
