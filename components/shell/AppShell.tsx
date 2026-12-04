@@ -25,6 +25,8 @@ interface NavItem {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
+  rklTab?: string;
+  badge?: number;
 }
 
 interface NavGroup {
@@ -139,12 +141,17 @@ export function AppShell({
       title: "Utama",
       items: [
         { href: "/", label: "Dashboard", icon: LayoutDashboard },
-        {
-          href: "/rkl-rpl",
-          label: "RKL-RPL",
-          icon: FolderKanban,
-        },
         { href: "/surat-resmi", label: "Surat Resmi", icon: Mail },
+      ],
+    },
+    {
+      title: "RKL-RPL",
+      items: [
+        { href: "/rkl-rpl", label: "Semua", icon: FolderKanban, rklTab: "semua", badge: rklCounts?.semua },
+        { href: "/rkl-rpl?tab=open", label: "Menunggu Pemeriksaan", icon: FolderKanban, rklTab: "open", badge: rklCounts?.open },
+        { href: "/rkl-rpl?tab=mine", label: "Tugas Saya", icon: FolderKanban, rklTab: "mine", badge: rklCounts?.mine },
+        { href: "/rkl-rpl?tab=ketua", label: "Menunggu Ketua", icon: FolderKanban, rklTab: "ketua", badge: rklCounts?.ketua },
+        { href: "/rkl-rpl?tab=done", label: "Disetujui / Selesai", icon: FolderKanban, rklTab: "done", badge: rklCounts?.done },
       ],
     },
     {
@@ -165,7 +172,7 @@ export function AppShell({
     },
   ];
 
-  const isVisible = (href: string) => canAccessRoute(user.role, href);
+  const isVisible = (href: string) => canAccessRoute(user.role, href.split("?")[0]);
 
   return (
     <div className="min-h-screen flex bg-page text-ink">
@@ -251,10 +258,11 @@ export function AppShell({
                 )}
                 <div className="space-y-0.5">
                   {items.map((item) => {
-                    const active =
-                      item.href === "/"
-                        ? pathname === "/"
-                        : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                    const active = item.rklTab
+                      ? pathname === "/rkl-rpl" && currentTab === item.rklTab
+                      : item.href === "/"
+                      ? pathname === "/"
+                      : pathname === item.href || pathname.startsWith(`${item.href}/`);
                     const Icon = item.icon;
                     return (
                       <div key={item.href}>
@@ -281,40 +289,12 @@ export function AppShell({
                               }`}
                           />
                           {!collapsed && <span className="truncate flex-1">{item.label}</span>}
+                          {!collapsed && item.badge !== undefined && (
+                            <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-full leading-none shrink-0 bg-[#dc2626] text-white">
+                              {item.badge}
+                            </span>
+                          )}
                         </Link>
-
-                        {!collapsed && item.href === "/rkl-rpl" && (
-                          <div className="mt-1 ml-4 pl-2.5 border-l border-[var(--line)] space-y-1">
-                            {[
-                              { id: "semua", label: "Semua", href: "/rkl-rpl", count: rklCounts?.semua },
-                              { id: "open", label: "Menunggu Pemeriksaan", href: "/rkl-rpl?tab=open", count: rklCounts?.open },
-                              { id: "mine", label: "Tugas Saya", href: "/rkl-rpl?tab=mine", count: rklCounts?.mine },
-                              { id: "ketua", label: "Menunggu Ketua", href: "/rkl-rpl?tab=ketua", count: rklCounts?.ketua },
-                              { id: "done", label: "Disetujui / Selesai", href: "/rkl-rpl?tab=done", count: rklCounts?.done },
-                            ].map((sub) => {
-                              const subActive = pathname === "/rkl-rpl" && currentTab === sub.id;
-                              return (
-                                <Link
-                                  key={sub.id}
-                                  href={sub.href}
-                                  className={`flex items-center justify-between gap-2 min-h-[38px] px-2.5 rounded-[10px] text-[13px] font-semibold leading-snug transition-colors ${subActive
-                                      ? "bg-tosca text-white"
-                                      : "text-ink-2 hover:bg-[color-mix(in_srgb,var(--tosca)_10%,transparent)] hover:text-tosca"
-                                    }`}
-                                >
-                                  <span className="truncate">{sub.label}</span>
-                                  {sub.count !== undefined && (
-                                    <span
-                                      className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-full leading-none shrink-0 bg-[#dc2626] text-white"
-                                    >
-                                      {sub.count}
-                                    </span>
-                                  )}
-                                </Link>
-                              );
-                            })}
-                          </div>
-                        )}
                       </div>
                     );
                   })}
