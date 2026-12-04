@@ -282,10 +282,10 @@ export function AppShell({
                         </Link>
 
                         {!collapsed && item.href === "/rkl-rpl" && (
-                          <div className="mt-1 ml-5 pl-2.5 border-l border-[var(--line)] space-y-0.5">
+                          <div className="mt-1 ml-4 pl-2.5 border-l border-[var(--line)] space-y-1">
                             {[
                               { id: "semua", label: "Semua", href: "/rkl-rpl", count: rklCounts?.semua },
-                              { id: "open", label: "Keranjang OPEN", href: "/rkl-rpl?tab=open", count: rklCounts?.open },
+                              { id: "open", label: "Menunggu Pemeriksaan", href: "/rkl-rpl?tab=open", count: rklCounts?.open },
                               { id: "mine", label: "Tugas Saya", href: "/rkl-rpl?tab=mine", count: rklCounts?.mine },
                               { id: "ketua", label: "Menunggu Ketua", href: "/rkl-rpl?tab=ketua", count: rklCounts?.ketua },
                               { id: "done", label: "Disetujui / Selesai", href: "/rkl-rpl?tab=done", count: rklCounts?.done },
@@ -295,16 +295,16 @@ export function AppShell({
                                 <Link
                                   key={sub.id}
                                   href={sub.href}
-                                  className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors ${
+                                  className={`flex items-center justify-between gap-2 min-h-[38px] px-2.5 rounded-[10px] text-[13px] font-semibold leading-snug transition-colors ${
                                     subActive
-                                      ? "bg-tosca text-white font-semibold"
-                                      : "text-ink-2 hover:bg-[color-mix(in_srgb,var(--tosca)_10%,transparent)] hover:text-tosca font-medium"
+                                      ? "bg-tosca text-white"
+                                      : "text-ink-2 hover:bg-[color-mix(in_srgb,var(--tosca)_10%,transparent)] hover:text-tosca"
                                   }`}
                                 >
                                   <span className="truncate">{sub.label}</span>
                                   {sub.count !== undefined && (
                                     <span
-                                      className={`font-mono text-[10.5px] px-1.5 py-0.5 rounded-full leading-none shrink-0 ${
+                                      className={`font-mono text-[11px] font-semibold px-2 py-0.5 rounded-full leading-none shrink-0 ${
                                         subActive
                                           ? "bg-white/20 text-white"
                                           : "bg-surface-2 text-muted"

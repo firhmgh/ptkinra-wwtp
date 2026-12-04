@@ -40,7 +40,7 @@ export default async function PanduanPage() {
           {
             title: "2. Keranjang Review & Pemeriksaan Administratif (Reviewer)",
             items: [
-              "Buka submenu 'Keranjang OPEN' di sidebar untuk melihat berkas baru yang belum diklaim.",
+              "Buka submenu 'Menunggu Pemeriksaan' di sidebar untuk melihat berkas baru yang belum diklaim.",
               "Klik 'Klaim' (Atomic Claim & Lock) agar berkas terkunci atas nama Anda dan tidak diperiksa ganda.",
               "Periksa kelengkapan dokumen: jika kurang, kembalikan ke Tenant dengan catatan wajib minimal 20 karakter; jika lengkap, nyatakan 'Lengkap & Benar' agar naik ke Ketua Tim.",
             ],
