@@ -28,7 +28,7 @@ export default async function PanduanPage() {
           {
             title: "2. Pengajuan & Revisi RKL-RPL Rinci (Tenant)",
             items: [
-              "Buka menu RKL-RPL & Keranjang, klik 'Ajukan RKL-RPL Baru' untuk mendaftarkan permohonan.",
+              "Buka menu Pengurusan RKL-RPL, klik 'Ajukan RKL-RPL Baru' untuk mendaftarkan permohonan.",
               "Jika berkas berstatus Perlu Perbaikan, buka detail berkas untuk membaca catatan resmi pemeriksa dan unggah revisi sebelum batas SLA 10 hari kerja.",
               "Revisi yang dikirim akan otomatis kembali ke reviewer pemeriksa sebelumnya.",
             ],
@@ -38,7 +38,7 @@ export default async function PanduanPage() {
     ...(isReviewer
       ? [
           {
-            title: "2. Keranjang Review & Pemeriksaan Administratif (Reviewer)",
+            title: "2. Antrean Pemeriksaan & Verifikasi Administratif (Reviewer)",
             items: [
               "Buka submenu 'Menunggu Pemeriksaan' di sidebar untuk melihat berkas baru yang belum diklaim.",
               "Klik 'Klaim' (Atomic Claim & Lock) agar berkas terkunci atas nama Anda dan tidak diperiksa ganda.",

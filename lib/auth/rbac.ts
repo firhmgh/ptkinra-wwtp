@@ -138,7 +138,7 @@ export function filterSubmissionsByRole(user: SessionUser, submissions: RklSubmi
     return submissions.filter((s) => s.tenant_id === user.tenant_id);
   }
   if (user.role === "reviewer") {
-    // Reviewer hanya melihat keranjang OPEN (menunggu_reviewer) + berkas yang dikunci olehnya sendiri
+    // Reviewer hanya melihat antrean OPEN (menunggu_reviewer) + berkas yang dikunci olehnya sendiri
     return submissions.filter(
       (s) => s.status === "menunggu_reviewer" || s.locked_by_user_id === user.id
     );

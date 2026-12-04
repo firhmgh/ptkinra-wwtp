@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { getSession } from "@/lib/auth/session";
 import { getDemoStore } from "@/lib/server/demo-store";
+import { getSupabaseAdmin } from "@/lib/server/supabase";
 import { AppShell } from "@/components/shell/AppShell";
 import { Chip } from "@/components/kinra/Chip";
 import {
@@ -48,14 +49,69 @@ export default async function DashboardPage() {
     (n) => n.recipient_user_id === session.id && !n.is_read
   ).length;
 
-  const totalWtp = store.utilityRecords.reduce((acc, r) => acc + r.wtp_clean_water_m3, 0);
-  const totalWwtp = store.utilityRecords.reduce((acc, r) => acc + r.wwtp_wastewater_m3, 0);
-  const totalKwh = store.utilityRecords.reduce((acc, r) => acc + r.electricity_kwh, 0);
-  const flagCount = store.tenants.filter((t) => t.plot_discrepancy_flag).length;
+  // Ambil data aktual Air Bersih WTP & Air Limbah WWTP dari Supabase (non-demo).
+  // Jika sumber data belum terhubung atau belum ada data aktual, tampilkan status belum tersedia.
+  let actualWtpM3: number | null = null;
+  let actualWwtpM3: number | null = null;
+  let utilityPeriodLabel: string | null = null;
+  let lastUtilityUpdatedAt: string | null = null;
+
+  if (!isTenant) {
+    const supabase = getSupabaseAdmin();
+    if (supabase) {
+      try {
+        const { data: rows } = await supabase
+          .from("wwtp_utility_records")
+          .select("period_year, period_month, wtp_clean_water_m3, wwtp_wastewater_m3, updated_at")
+          .eq("is_demo", false)
+          .order("period_year", { ascending: false })
+          .order("period_month", { ascending: false })
+          .limit(200);
+
+        if (rows && rows.length > 0) {
+          const latestYear = rows[0].period_year;
+          const latestMonth = rows[0].period_month;
+          const periodRows = rows.filter(
+            (r) => r.period_year === latestYear && r.period_month === latestMonth
+          );
+
+          const wtpValues = periodRows
+            .map((r) => r.wtp_clean_water_m3)
+            .filter((v): v is number => v !== null && v !== undefined);
+          const wwtpValues = periodRows
+            .map((r) => r.wwtp_wastewater_m3)
+            .filter((v): v is number => v !== null && v !== undefined);
+
+          if (wtpValues.length > 0) {
+            actualWtpM3 = wtpValues.reduce((acc, v) => acc + Number(v), 0);
+          }
+          if (wwtpValues.length > 0) {
+            actualWwtpM3 = wwtpValues.reduce((acc, v) => acc + Number(v), 0);
+          }
+
+          const monthNames = [
+            "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+            "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+          ];
+          const mLabel = monthNames[(latestMonth ?? 1) - 1] || String(latestMonth);
+          utilityPeriodLabel = `${mLabel} ${latestYear}`;
+
+          const latestTs = periodRows
+            .map((r) => r.updated_at)
+            .filter((t): t is string => Boolean(t))
+            .sort()
+            .at(-1);
+          if (latestTs) lastUtilityUpdatedAt = latestTs;
+        }
+      } catch {
+        // Fallback aman: status belum tersedia
+      }
+    }
+  }
 
   const headline = isTenant
     ? `${submissions.length} pengajuan RKL-RPL Anda · Indeks Udara KEK ${latestIspu?.ispu_score ?? "–"} (${ispuMeta.label})`
-    : `${submissions.length} pengajuan RKL-RPL (${openBucket.length} di Keranjang OPEN) · Kepatuhan SLA ${persen(slaPct)}`;
+    : `${submissions.length} pengajuan RKL-RPL (${openBucket.length} Menunggu Pemeriksaan) · Kepatuhan SLA ${persen(slaPct)}`;
 
   return (
     <AppShell
@@ -111,14 +167,14 @@ export default async function DashboardPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h2 className="text-base font-bold text-ink">
-              Daftar Pengajuan RKL-RPL Rinci &amp; Antrean Keranjang Review
+              Daftar Pengajuan RKL-RPL Rinci &amp; Antrean Pemeriksaan
             </h2>
             <p className="text-xs text-muted">
-              Sumber: wwtp_rkl_submissions · Klik Detail untuk membuka matriks 34 langkah &amp; aksi verifikasi
+              Sumber: wwtp_rkl_submissions · Klik Detail untuk membuka tahapan 16 langkah &amp; aksi verifikasi
             </p>
           </div>
           <Link href="/rkl-rpl" className="btn btn-primary btn-sm">
-            <span>Buka Keranjang &amp; Filter Lengkap</span>
+            <span>Buka Daftar &amp; Filter Lengkap</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -180,34 +236,54 @@ export default async function DashboardPage() {
         </div>
       </section>
 
-      {/* Strip Ringkasan Horizontal Utilitas & Status Operasional */}
+      {/* Strip Ringkasan Operasional Air Bersih WTP & Air Limbah WWTP */}
       {!isTenant && (
-        <section className="card p-0 overflow-x-auto">
-          <div className="grid grid-cols-2 lg:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x divide-[var(--line)] text-xs">
-            <div className="px-4 py-3.5">
-              <div className="eyebrow text-[10px]">Air Bersih WTP (Nov 2026)</div>
-              <div className="font-mono text-sm font-bold text-ink mt-1">{angka(totalWtp)} m³</div>
-            </div>
-            <div className="px-4 py-3.5">
-              <div className="eyebrow text-[10px]">Air Limbah WWTP (Nov 2026)</div>
-              <div className="font-mono text-sm font-bold text-ink mt-1">{angka(totalWwtp)} m³</div>
-            </div>
-            <div className="px-4 py-3.5">
-              <div className="eyebrow text-[10px]">Konsumsi Listrik</div>
-              <div className="font-mono text-sm font-bold text-ink mt-1">{angka(totalKwh)} kWh</div>
-            </div>
-            <div className="px-4 py-3.5">
-              <div className="eyebrow text-[10px]">Flag Selisih Kavling</div>
-              <div className="mt-1">
-                <Chip tone={flagCount > 0 ? "warn" : "good"} label={`${flagCount} Tenant (BPMPJ)`} />
+        <section className="card p-0 overflow-hidden" aria-label="Ringkasan Operasional WTP dan WWTP">
+          <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[var(--line)] text-xs">
+            <div className="px-5 py-4">
+              <div className="eyebrow text-[10px]">
+                Air Bersih WTP{utilityPeriodLabel ? ` (${utilityPeriodLabel})` : ""}
               </div>
+              {actualWtpM3 !== null ? (
+                <div className="font-mono text-base font-bold text-ink mt-1">
+                  {angka(actualWtpM3)} m³
+                </div>
+              ) : (
+                <div className="mt-1.5 flex items-center gap-2">
+                  <Chip label="Belum tersedia" />
+                  <span className="text-[11px] text-muted">Sumber data aktual belum terhubung</span>
+                </div>
+              )}
             </div>
-            <div className="px-4 py-3.5">
-              <div className="eyebrow text-[10px]">Pembaruan Terakhir</div>
-              <div className="font-mono text-xs text-muted mt-1.5">
-                {tanggalWib(new Date().toISOString(), true)}
+            <div className="px-5 py-4">
+              <div className="eyebrow text-[10px]">
+                Air Limbah WWTP{utilityPeriodLabel ? ` (${utilityPeriodLabel})` : ""}
               </div>
+              {actualWwtpM3 !== null ? (
+                <div className="font-mono text-base font-bold text-ink mt-1">
+                  {angka(actualWwtpM3)} m³
+                </div>
+              ) : (
+                <div className="mt-1.5 flex items-center gap-2">
+                  <Chip label="Belum tersedia" />
+                  <span className="text-[11px] text-muted">Sumber data aktual belum terhubung</span>
+                </div>
+              )}
             </div>
+          </div>
+          <div className="px-5 py-2 border-t border-[var(--line)] bg-[var(--surface-2)]/60 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+            <span>
+              Periode pelaporan:{" "}
+              <strong className="font-semibold text-ink-2">
+                {utilityPeriodLabel || "Belum tersedia"}
+              </strong>
+            </span>
+            <span className="font-mono">
+              Pembaruan terakhir:{" "}
+              {lastUtilityUpdatedAt
+                ? tanggalWib(lastUtilityUpdatedAt, true)
+                : tanggalWib(new Date().toISOString(), true)}
+            </span>
           </div>
         </section>
       )}

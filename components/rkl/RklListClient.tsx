@@ -18,7 +18,7 @@ interface Props {
 
 const FASE_OPTIONS = [
   { id: "1", label: "Fase 1 (Langkah 1–4): Registrasi", min: 1, max: 4 },
-  { id: "2", label: "Fase 2 (Langkah 5–6): Keranjang Review", min: 5, max: 6 },
+  { id: "2", label: "Fase 2 (Langkah 5–6): Antrean Pemeriksaan", min: 5, max: 6 },
   { id: "3", label: "Fase 3 (Langkah 7–9): Verifikasi Adm.", min: 7, max: 9 },
   { id: "4", label: "Fase 4 (Langkah 10–14): Perbaikan Adm.", min: 10, max: 14 },
   { id: "5", label: "Fase 5 (Langkah 15–16): Persetujuan Ketua", min: 15, max: 16 },
@@ -226,7 +226,7 @@ export function RklListClient({ user, initialData, initialTab = "semua" }: Props
         setRows((prev) => [json.data, ...prev]);
         setShowNewModal(false);
         setProjectTitle("");
-        setToast(`Pengajuan ${json.data.register_number} berhasil teregistrasi dan masuk Keranjang Review.`);
+        setToast(`Pengajuan ${json.data.register_number} berhasil teregistrasi dan masuk Antrean Pemeriksaan.`);
         router.refresh();
       } else {
         setToast(json.message || "Gagal mengajukan RKL-RPL.");

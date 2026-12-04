@@ -266,7 +266,7 @@ export function RklDetailClient({
                 className="btn btn-secondary"
               >
                 <Unlock className="w-4 h-4" />
-                <span>Unlock Darurat (Kembalikan ke Keranjang)</span>
+                <span>Unlock Darurat (Kembalikan ke Antrean)</span>
               </button>
             )}
           </div>

@@ -81,7 +81,7 @@ export function AppShell({
           done: rows.filter((r) => ["disetujui", "selesai"].includes(r.status)).length,
         });
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       active = false;
     };
@@ -137,10 +137,10 @@ export function AppShell({
     {
       title: "Utama",
       items: [
-        { href: "/", label: "Dashboard WWTP", icon: LayoutDashboard },
+        { href: "/", label: "Dashboard", icon: LayoutDashboard },
         {
           href: "/rkl-rpl",
-          label: user.role === "tenant" ? "Pengajuan RKL-RPL" : "RKL-RPL & Keranjang",
+          label: user.role === "tenant" ? "Pengajuan RKL-RPL" : "Pengurusan RKL-RPL",
           icon: FolderKanban,
         },
         { href: "/surat-resmi", label: "Surat Resmi", icon: Mail },
@@ -261,8 +261,8 @@ export function AppShell({
                           aria-current={active ? "page" : undefined}
                           title={collapsed ? item.label : undefined}
                           className={`flex items-center gap-2.5 min-h-[40px] px-2.5 rounded-[10px] text-[13px] font-semibold transition-all relative ${active
-                              ? "text-ink"
-                              : "text-ink-2 hover:bg-surface-2 hover:text-ink"
+                            ? "text-ink"
+                            : "text-ink-2 hover:bg-surface-2 hover:text-ink"
                             }`}
                           style={
                             active
@@ -295,20 +295,18 @@ export function AppShell({
                                 <Link
                                   key={sub.id}
                                   href={sub.href}
-                                  className={`flex items-center justify-between gap-2 min-h-[38px] px-2.5 rounded-[10px] text-[13px] font-semibold leading-snug transition-colors ${
-                                    subActive
+                                  className={`flex items-center justify-between gap-2 min-h-[38px] px-2.5 rounded-[10px] text-[13px] font-semibold leading-snug transition-colors ${subActive
                                       ? "bg-tosca text-white"
                                       : "text-ink-2 hover:bg-[color-mix(in_srgb,var(--tosca)_10%,transparent)] hover:text-tosca"
-                                  }`}
+                                    }`}
                                 >
                                   <span className="truncate">{sub.label}</span>
                                   {sub.count !== undefined && (
                                     <span
-                                      className={`font-mono text-[11px] font-semibold px-2 py-0.5 rounded-full leading-none shrink-0 ${
-                                        subActive
+                                      className={`font-mono text-[11px] font-semibold px-2 py-0.5 rounded-full leading-none shrink-0 ${subActive
                                           ? "bg-white/20 text-white"
                                           : "bg-surface-2 text-muted"
-                                      }`}
+                                        }`}
                                     >
                                       {sub.count}
                                     </span>
@@ -428,20 +426,20 @@ export function AppShell({
           .filter((tab) => isVisible(tab.href))
           .slice(0, 4)
           .map((tab) => {
-          const active = tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
-          const Icon = tab.icon;
-          return (
-            <Link
-              key={tab.href}
-              href={tab.href}
-              className={`flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold min-w-[56px] min-h-[44px] ${active ? "text-brand" : "text-muted"
-                }`}
-            >
-              <Icon className="w-5 h-5" />
-              <span>{tab.label}</span>
-            </Link>
-          );
-        })}
+            const active = tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
+            const Icon = tab.icon;
+            return (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                className={`flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold min-w-[56px] min-h-[44px] ${active ? "text-brand" : "text-muted"
+                  }`}
+              >
+                <Icon className="w-5 h-5" />
+                <span>{tab.label}</span>
+              </Link>
+            );
+          })}
       </nav>
     </div>
   );

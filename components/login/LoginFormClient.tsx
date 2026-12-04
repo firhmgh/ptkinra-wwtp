@@ -139,7 +139,7 @@ export function LoginFormClient({ nextUrl }: LoginFormClientProps) {
             </span>
           </h1>
           <p className="text-sm opacity-90 leading-relaxed">
-            Digitalisasi penuh Matriks 34 Langkah RKL-RPL Rinci, Satu Keranjang Review
+            Digitalisasi penuh Alur 16 Langkah RKL-RPL Rinci, Antrean Pemeriksaan
             (Claim &amp; Lock), Segregation of Duty, Administrasi 5 Jenis Surat Resmi,
             Utilitas WTP/WWTP/Listrik, Laporan Semesteran, Checklist Audit, &amp; ISPU.
           </p>
