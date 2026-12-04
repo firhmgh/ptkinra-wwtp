@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import {
+  ArrowRight,
+  FolderKanban,
+  ShieldCheck,
+  FileCheck2,
+} from "lucide-react";
 import { getSession } from "@/lib/auth/session";
 import { getDemoStore } from "@/lib/server/demo-store";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
@@ -117,35 +122,48 @@ export default async function DashboardPage() {
       eyebrow="Dashboard Utama WWTP & Lingkungan"
       pageTitle={headline}
     >
-      {/* Strip KPI Horizontal 1 Baris */}
+      {/* KPI Cards (Gaya Kartu KINRA) */}
       <section
-        className="card p-0 mb-5 overflow-x-auto"
+        className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5"
         aria-label="Ringkasan KPI Utama"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[var(--line)]">
-          <div className="px-5 py-4">
-            <div className="eyebrow">Pengajuan RKL-RPL</div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="tile-value text-ink">{angka(submissions.length)}</span>
-              <span className="text-xs text-muted">{activeCount} aktif · {openBucket.length} menunggu</span>
-            </div>
+        <div className="card p-5 flex flex-col justify-between">
+          <div className="flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-[10px] bg-[color-mix(in_srgb,var(--brand)_12%,transparent)] text-brand flex items-center justify-center shrink-0">
+              <FolderKanban className="w-4 h-4" />
+            </span>
+            <span className="text-xs font-semibold text-muted">Pengajuan RKL-RPL</span>
           </div>
-          <div className="px-5 py-4">
-            <div className="eyebrow">Kepatuhan SLA PP</div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="tile-value text-ink">{persen(slaPct)}</span>
-              <span className="text-xs text-muted">{slaCompliant}/{submissions.length} sesuai SLA</span>
-            </div>
+          <div className="text-2xl font-bold text-ink mt-3 tnum">{angka(submissions.length)}</div>
+          <div className="text-xs text-muted mt-1">
+            {activeCount} aktif · {openBucket.length} menunggu pemeriksaan
           </div>
-          <div className="px-5 py-4">
-            <div className="eyebrow">Laporan Semester S2 2026</div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="tile-value text-ink">
-                {semAccepted}/{isTenant ? 1 : store.tenants.length}
-              </span>
-              <span className="text-xs text-muted">Terbit Bukti Lapor</span>
-            </div>
+        </div>
+
+        <div className="card p-5 flex flex-col justify-between">
+          <div className="flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-[10px] bg-[color-mix(in_srgb,var(--brand)_12%,transparent)] text-brand flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-4 h-4" />
+            </span>
+            <span className="text-xs font-semibold text-muted">Kepatuhan SLA PP</span>
           </div>
+          <div className="text-2xl font-bold text-ink mt-3 tnum">{persen(slaPct)}</div>
+          <div className="text-xs text-muted mt-1">
+            {slaCompliant} dari {submissions.length} berkas sesuai SLA
+          </div>
+        </div>
+
+        <div className="card p-5 flex flex-col justify-between">
+          <div className="flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-[10px] bg-[color-mix(in_srgb,var(--brand)_12%,transparent)] text-brand flex items-center justify-center shrink-0">
+              <FileCheck2 className="w-4 h-4" />
+            </span>
+            <span className="text-xs font-semibold text-muted">Laporan Semester S2 2026</span>
+          </div>
+          <div className="text-2xl font-bold text-ink mt-3 tnum">
+            {semAccepted}/{isTenant ? 1 : store.tenants.length}
+          </div>
+          <div className="text-xs text-muted mt-1">Terbit Bukti Lapor Digital</div>
         </div>
       </section>
 

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Check,
   Lock,
   CheckCircle2,
   RotateCcw,
@@ -122,35 +123,59 @@ export function RklDetailClient({
         </div>
       </div>
 
-      {/* Stepper Horizontal 6 Tahap Inti (Benchmark Alur AMDALNET) + Tindakan Lanjutan */}
-      <div className="card py-4 space-y-3">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-          {STAGES.map((stg) => {
-            const isDone = sub.current_step_number > stg.max || sub.status === "selesai";
+      {/* Stepper Horizontal 4 Tahapan Utama (Gaya Progress Stepper KINRA) */}
+      <div className="card py-5 px-5 space-y-4">
+        <div className="relative flex items-start justify-between gap-2 overflow-x-auto pb-1">
+          {STAGES.map((stg, idx) => {
+            const isDone = sub.current_step_number > stg.max || sub.status === "selesai" || sub.status === "disetujui";
             const isCurrent =
               sub.current_step_number >= stg.min &&
               sub.current_step_number <= stg.max &&
-              sub.status !== "selesai";
+              sub.status !== "selesai" &&
+              sub.status !== "disetujui";
+            const isLast = idx === STAGES.length - 1;
             return (
-              <div
-                key={stg.no}
-                className={`px-3 py-2 rounded-smcard border text-xs ${
-                  isCurrent
-                    ? "border-brand bg-[color-mix(in_srgb,var(--brand)_10%,var(--surface-2))] font-bold text-ink"
-                    : isDone
-                    ? "border-good/40 bg-[color-mix(in_srgb,var(--good)_8%,var(--surface-2))] text-ink"
-                    : "border-[var(--line)] bg-surface-2 text-muted"
-                }`}
-              >
-                <div className="truncate">{stg.label}</div>
-                <div className="font-mono text-[10px] opacity-80 mt-0.5">
+              <div key={stg.no} className="relative flex-1 min-w-[120px] flex flex-col items-center text-center">
+                {/* Garis penghubung ke tahap berikutnya */}
+                {!isLast && (
+                  <div
+                    className={`absolute top-4 left-[calc(50%+18px)] right-[calc(-50%+18px)] h-[2px] ${
+                      isDone ? "bg-brand" : "bg-[var(--line-2)]"
+                    }`}
+                    aria-hidden="true"
+                  />
+                )}
+                {/* Lingkaran status */}
+                <div
+                  className={`relative z-10 w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+                    isDone
+                      ? "bg-brand text-white shadow-sm"
+                      : isCurrent
+                      ? "bg-surface border-2 border-brand text-brand ring-4 ring-[color-mix(in_srgb,var(--brand)_15%,transparent)]"
+                      : "bg-surface-2 border border-[var(--line-2)] text-muted"
+                  }`}
+                >
+                  {isDone ? <Check className="w-4 h-4 stroke-[2.5]" /> : stg.no}
+                </div>
+                <div
+                  className={`mt-2.5 text-xs leading-snug ${
+                    isCurrent || isDone ? "font-bold text-ink" : "font-semibold text-muted"
+                  }`}
+                >
+                  {stg.label.replace(/^\d+\.\s*/, "")}
+                </div>
+                <div
+                  className={`font-mono text-[10px] mt-0.5 ${
+                    isCurrent ? "text-brand font-semibold" : "text-muted"
+                  }`}
+                >
                   {isDone ? "Selesai" : isCurrent ? "Tahap Aktif" : `Langkah ${stg.min}–${stg.max}`}
                 </div>
               </div>
             );
           })}
         </div>
-        <div className="text-xs text-ink-2 pt-1 border-t border-[var(--line)]">
+        <div className="text-xs text-ink-2 pt-3 border-t border-[var(--line)]">
           <strong className="text-brand">Panduan Alur:</strong> {nextActionHint}
         </div>
       </div>
