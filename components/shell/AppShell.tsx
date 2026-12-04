@@ -164,7 +164,7 @@ export function AppShell({
       title: "Pengaturan & Bantuan",
       items: [
         { href: "/audit-trail", label: "Audit SPI", icon: ShieldCheck },
-        { href: "/pengaturan/konfigurasi", label: "Master Konfigurasi", icon: SlidersHorizontal },
+        { href: "/pengaturan/konfigurasi", label: "Pengaturan Pemeriksaan", icon: SlidersHorizontal },
         { href: "/pengaturan/pengguna", label: "Manajemen Pengguna", icon: Users },
         { href: "/panduan", label: "Panduan Pengguna", icon: BookOpen },
         { href: "/ubah-sandi", label: "Ubah Kata Sandi", icon: KeyRound },

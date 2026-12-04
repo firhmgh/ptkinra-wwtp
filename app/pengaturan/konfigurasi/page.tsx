@@ -31,8 +31,8 @@ export default async function MasterConfigPage() {
       user={session}
       unreadNotifications={unreadNotif}
       openBucketCount={openBucket}
-      eyebrow="Pengaturan · Konfigurasi Alur RKL-RPL & Surat"
-      pageTitle="Master Tahapan, SLA, & Template Surat"
+      eyebrow="Pengaturan Operasional WWTP"
+      pageTitle="Pengaturan Tahapan, Target Waktu, & Format Surat"
     >
       <MasterConfigClient
         initialSteps={store.stepMaster}
