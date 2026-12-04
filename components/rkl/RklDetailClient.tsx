@@ -9,6 +9,8 @@ import {
   ShieldCheck,
   Unlock,
   Upload,
+  Printer,
+  X,
 } from "lucide-react";
 import type {
   RklReviewNote,
@@ -39,6 +41,7 @@ export function RklDetailClient({
   const router = useRouter();
   const [sub, setSub] = useState(initialSubmission);
   const [activeTab, setActiveTab] = useState<"matriks" | "catatan" | "dokumen">("matriks");
+  const [showCetakBasah, setShowCetakBasah] = useState(false);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
@@ -73,19 +76,18 @@ export function RklDetailClient({
   const canClaim = user.is_rkl_reviewer && sub.status === "menunggu_reviewer" && !sub.locked_by_user_id;
   const canVerify = isLocker && ["sedang_diperiksa", "revisi_dikirim"].includes(sub.status);
   const canKetua = user.role === "ketua_tim" && sub.status === "menunggu_ketua_tim";
-  const canDirektur = user.role === "manajemen" && sub.status === "menunggu_direktur";
+  const canCetakBasah = sub.status === "menunggu_ketua_tim";
   const canTenantRevise = user.role === "tenant" && sub.status === "perlu_perbaikan";
   const canUnlock =
     (user.role === "ketua_tim" || user.role === "superadmin_it") && Boolean(sub.locked_by_user_id);
 
-  // Pemetaan 6 Tahap Inti (Benchmark Alur AMDALNET -> 34 Langkah Pasti KINRA)
+  // Pemetaan 5 Tahap Inti (Tanpa Tahap Direktur)
   const STAGES = [
     { no: 1, label: "1. Pengajuan", min: 1, max: 4 },
     { no: 2, label: "2. Verifikasi", min: 5, max: 9 },
     { no: 3, label: "3. Perbaikan", min: 10, max: 14 },
-    { no: 4, label: "4. Persetujuan Ketua", min: 15, max: 16 },
-    { no: 5, label: "5. Sidang & Direktur", min: 17, max: 28 },
-    { no: 6, label: "6. Terbit SK & Arsip", min: 29, max: 34 },
+    { no: 4, label: "4. Persetujuan Ketua", min: 15, max: 28 },
+    { no: 5, label: "5. Disetujui / Selesai", min: 29, max: 34 },
   ];
 
   const nextActionHint = canClaim
@@ -95,9 +97,7 @@ export function RklDetailClient({
     : canTenantRevise
     ? "Tindakan Lanjutan: Baca catatan pemeriksa dan unggah dokumen perbaikan sebelum batas SLA 10 hari kerja."
     : canKetua
-    ? "Tindakan Lanjutan: Tinjau hasil verifikasi reviewer dan berikan persetujuan Ketua Tim (Segregation of Duty)."
-    : canDirektur
-    ? "Tindakan Lanjutan: Telaah kesimpulan sidang dan terbitkan Persetujuan Lingkungan Kawasan atau penolakan."
+    ? "Tindakan Lanjutan: Tinjau hasil verifikasi reviewer, cetak basah bila diperlukan, lalu berikan persetujuan Ketua Tim (Segregation of Duty)."
     : sub.status === "selesai" || sub.status === "disetujui"
     ? "Status Proses: Persetujuan Lingkungan Kawasan telah diterbitkan. Surat resmi dan arsip tersedia untuk diunduh."
     : "Status Proses: Berkas sedang berada pada tahap penanggung jawab terkait. Pantau progres pada matriks langkah di bawah.";
@@ -124,7 +124,7 @@ export function RklDetailClient({
 
       {/* Stepper Horizontal 6 Tahap Inti (Benchmark Alur AMDALNET) + Tindakan Lanjutan */}
       <div className="card py-4 space-y-3">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
           {STAGES.map((stg) => {
             const isDone = sub.current_step_number > stg.max || sub.status === "selesai";
             const isCurrent =
@@ -168,11 +168,11 @@ export function RklDetailClient({
       )}
 
       {/* Panel Aksi Sesuai Role */}
-      {(canClaim || canVerify || canKetua || canDirektur || canTenantRevise || canUnlock) && (
+      {(canClaim || canVerify || canKetua || canCetakBasah || canTenantRevise || canUnlock) && (
         <div className="card space-y-4 border-brand/40">
           <div className="eyebrow">Panel Aksi Alur Kerja (Sesuai Role &amp; SoD)</div>
 
-          {(canVerify || canKetua || canDirektur || canUnlock) && (
+          {(canVerify || canKetua || canUnlock) && (
             <div>
               <label className="field-label">
                 Catatan Pemeriksaan / Alasan (Wajib ≥ 20 karakter untuk pengembalian/penolakan)
@@ -235,6 +235,17 @@ export function RklDetailClient({
               </button>
             )}
 
+            {canCetakBasah && (
+              <button
+                type="button"
+                onClick={() => setShowCetakBasah(true)}
+                className="btn btn-secondary"
+              >
+                <Printer className="w-4 h-4" />
+                <span>Cetak Basah (Menunggu Ketua)</span>
+              </button>
+            )}
+
             {canKetua && (
               <button
                 type="button"
@@ -243,30 +254,8 @@ export function RklDetailClient({
                 className="btn btn-primary"
               >
                 <ShieldCheck className="w-4 h-4" />
-                <span>Setujui Ketua Tim (SoD) → Lanjut Sidang / Direktur</span>
+                <span>Setujui Ketua Tim (SoD)</span>
               </button>
-            )}
-
-            {canDirektur && (
-              <>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => runAction("direktur_approve")}
-                  className="btn btn-primary"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Terbitkan Persetujuan Lingkungan Kawasan (SK)</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => runAction("direktur_reject")}
-                  className="btn btn-danger"
-                >
-                  <span>Tolak Permohonan</span>
-                </button>
-              </>
             )}
 
             {canUnlock && (
@@ -429,6 +418,71 @@ export function RklDetailClient({
           </div>
         )}
       </div>
+
+      {/* Modal Cetak Basah (Hanya untuk status Menunggu Ketua Tim) */}
+      {showCetakBasah && canCetakBasah && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          onClick={() => setShowCetakBasah(false)}
+        >
+          <div
+            className="bg-surface border border-[var(--line-2)] rounded-[16px] w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 border-b border-[var(--line)] flex items-center justify-between no-print">
+              <div className="font-bold text-sm text-ink">
+                Lembar Pengesahan Cetak Basah — {sub.register_number}
+              </div>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => window.print()} className="btn btn-primary btn-sm">
+                  <Printer className="w-4 h-4" />
+                  <span>Cetak Sekarang</span>
+                </button>
+                <button type="button" onClick={() => setShowCetakBasah(false)} className="icon-btn">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 bg-[var(--page)]">
+              <article className="paper">
+                <div className="flex items-start justify-between gap-4 pb-3 border-b-2 border-[#008187] mb-5">
+                  <div>
+                    <div className="text-base font-bold text-[#0f2629]">PT KAWASAN INDUSTRI NUSANTARA</div>
+                    <div className="text-xs font-semibold text-[#008187]">KEK SEI MANGKEI · TIM PEMERIKSA RKL-RPL RINCI</div>
+                    <div className="text-sm font-bold text-[#0f2629] mt-2">
+                      LEMBAR PENGESAHAN CETAK BASAH — MENUNGGU PERSETUJUAN KETUA TIM
+                    </div>
+                  </div>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/brand/kinra-logo.png" alt="KINRA" className="w-32 h-auto" />
+                </div>
+                <div className="space-y-2 text-xs text-[#0f2629]">
+                  <div><strong>Nomor Register:</strong> {sub.register_number}</div>
+                  <div><strong>Perusahaan / Tenant:</strong> {sub.tenant_name} ({sub.tenant_code})</div>
+                  <div><strong>Judul Kegiatan:</strong> {sub.project_title}</div>
+                  <div><strong>Tanggal Pengajuan:</strong> {tanggalWib(sub.submitted_at, true)}</div>
+                  <div><strong>Diverifikasi Oleh (Reviewer):</strong> {sub.locked_by_name || "–"} ({sub.locked_by_nik || "–"})</div>
+                  <div><strong>Status Saat Ini:</strong> Menunggu Persetujuan Ketua Tim (Langkah {sub.current_step_number}/34)</div>
+                </div>
+                <div className="mt-12 grid grid-cols-2 gap-8 text-xs text-[#0f2629]">
+                  <div className="text-center">
+                    <div>Diverifikasi Oleh (Anggota Reviewer),</div>
+                    <div className="h-16" />
+                    <div className="font-bold underline">{sub.locked_by_name || "[Nama Reviewer]"}</div>
+                    <div>NIK SAP: {sub.locked_by_nik || "–"}</div>
+                  </div>
+                  <div className="text-center">
+                    <div>Disetujui Oleh (Ketua Tim — Tanda Tangan Basah),</div>
+                    <div className="h-16" />
+                    <div className="font-bold underline">Tahan Franciskus Sianturi</div>
+                    <div>Kepala Bagian Produksi Kawasan</div>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

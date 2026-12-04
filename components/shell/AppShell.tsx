@@ -8,8 +8,7 @@ import {
   FolderKanban,
   Mail,
   FileCheck2,
-  ClipboardCheck,
-  Wind,
+  BookOpen,
   ShieldCheck,
   Users,
   LogOut,
@@ -151,15 +150,14 @@ export function AppShell({
       title: "Operasional & Lingkungan",
       items: [
         { href: "/laporan-semester", label: "Laporan Semesteran", icon: FileCheck2 },
-        { href: "/checklist-audit", label: "Checklist Audit Digital", icon: ClipboardCheck },
-        { href: "/ispu", label: "Kualitas Udara ISPU", icon: Wind },
       ],
     },
     {
-      title: "Pengaturan & Audit",
+      title: "Pengaturan & Bantuan",
       items: [
         { href: "/audit-trail", label: "Audit SPI", icon: ShieldCheck },
         { href: "/pengaturan/pengguna", label: "Manajemen Pengguna", icon: Users },
+        { href: "/panduan", label: "Panduan Pengguna", icon: BookOpen },
         { href: "/ubah-sandi", label: "Ubah Kata Sandi", icon: KeyRound },
       ],
     },
@@ -290,7 +288,6 @@ export function AppShell({
                               { id: "open", label: "Keranjang OPEN", href: "/rkl-rpl?tab=open", count: rklCounts?.open },
                               { id: "mine", label: "Tugas Saya", href: "/rkl-rpl?tab=mine", count: rklCounts?.mine },
                               { id: "ketua", label: "Menunggu Ketua", href: "/rkl-rpl?tab=ketua", count: rklCounts?.ketua },
-                              { id: "direktur", label: "Menunggu Direktur", href: "/rkl-rpl?tab=direktur", count: rklCounts?.direktur },
                               { id: "done", label: "Disetujui / Selesai", href: "/rkl-rpl?tab=done", count: rklCounts?.done },
                             ].map((sub) => {
                               const subActive = pathname === "/rkl-rpl" && currentTab === sub.id;
@@ -426,7 +423,7 @@ export function AppShell({
           { href: "/", label: "Beranda", icon: LayoutDashboard },
           { href: "/rkl-rpl", label: "RKL-RPL", icon: FolderKanban },
           { href: "/laporan-semester", label: "Semester", icon: FileCheck2 },
-          { href: "/ispu", label: "ISPU", icon: Wind },
+          { href: "/panduan", label: "Panduan", icon: BookOpen },
         ]
           .filter((tab) => isVisible(tab.href))
           .slice(0, 4)

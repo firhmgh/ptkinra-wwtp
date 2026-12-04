@@ -210,10 +210,11 @@ export async function POST(
     }
     sub.ketua_approved_by_user_id = session.id;
     sub.ketua_approved_at = now;
-    sub.status = "menunggu_direktur";
-    sub.current_step_number = 24;
-    sub.progress_percent = 71;
-    sub.sla_label = "Menunggu Telaah & Keputusan Direktur (2H)";
+    sub.status = "disetujui";
+    sub.current_step_number = 31;
+    sub.progress_percent = 91;
+    sub.sla_status = "selesai";
+    sub.sla_label = "Disetujui Ketua Tim";
 
     store.reviewNotes.unshift({
       id: newId("rn"),
@@ -222,7 +223,7 @@ export async function POST(
       stage_type: "review_ketua",
       decision: "setujui_ketua",
       checklist_snapshot: [],
-      note_text: note.length >= 10 ? note : "Disetujui Ketua Tim (SoD). Dilanjutkan ke tahap Sidang & Direktur.",
+      note_text: note.length >= 10 ? note : "Disetujui Ketua Tim (SoD). Dokumen dinyatakan disetujui.",
       reviewer_user_id: session.id,
       reviewer_name_snapshot: session.full_name,
       reviewer_nik_snapshot: session.nik_sap,
@@ -240,7 +241,7 @@ export async function POST(
       before_data: before,
       after_data: { status: sub.status, ketua_approved_by_user_id: session.id },
     });
-    return NextResponse.json({ status: true, message: "Disetujui Ketua Tim (SoD). Berkas diteruskan ke Direktur.", data: sub });
+    return NextResponse.json({ status: true, message: "Disetujui Ketua Tim (SoD). Status dokumen kini Disetujui.", data: sub });
   }
 
   // 6. Keputusan Direktur (Disetujui / Ditolak)

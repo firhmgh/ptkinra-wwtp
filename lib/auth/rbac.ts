@@ -24,25 +24,23 @@ export type AppPermission =
   | "audit:view_all";
 
 export const ROLE_ALLOWED_ROUTES: Record<UserRole, string[]> = {
-  superadmin_it: ["/", "/pengaturan/pengguna", "/ispu", "/audit-trail", "/ubah-sandi"],
-  bmrti_it: ["/", "/pengaturan/pengguna", "/ispu", "/audit-trail", "/ubah-sandi"],
+  superadmin_it: ["/", "/pengaturan/pengguna", "/audit-trail", "/panduan", "/ubah-sandi"],
+  bmrti_it: ["/", "/pengaturan/pengguna", "/audit-trail", "/panduan", "/ubah-sandi"],
   kasubag_ipal: [
     "/",
     "/rkl-rpl",
     "/surat-resmi",
     "/laporan-semester",
-    "/checklist-audit",
-    "/ispu",
+    "/panduan",
     "/ubah-sandi",
   ],
-  reviewer: ["/", "/rkl-rpl", "/surat-resmi", "/ispu", "/ubah-sandi"],
+  reviewer: ["/", "/rkl-rpl", "/surat-resmi", "/panduan", "/ubah-sandi"],
   ketua_tim: [
     "/",
     "/rkl-rpl",
     "/surat-resmi",
     "/laporan-semester",
-    "/checklist-audit",
-    "/ispu",
+    "/panduan",
     "/ubah-sandi",
   ],
   tenant: [
@@ -50,7 +48,7 @@ export const ROLE_ALLOWED_ROUTES: Record<UserRole, string[]> = {
     "/rkl-rpl",
     "/surat-resmi",
     "/laporan-semester",
-    "/ispu",
+    "/panduan",
     "/ubah-sandi",
   ],
   manajemen: [
@@ -58,17 +56,17 @@ export const ROLE_ALLOWED_ROUTES: Record<UserRole, string[]> = {
     "/rkl-rpl",
     "/surat-resmi",
     "/laporan-semester",
-    "/ispu",
+    "/panduan",
     "/ubah-sandi",
   ],
-  pemasaran: ["/", "/ubah-sandi"],
+  pemasaran: ["/", "/panduan", "/ubah-sandi"],
   spi: [
     "/",
     "/rkl-rpl",
     "/surat-resmi",
     "/laporan-semester",
-    "/checklist-audit",
     "/audit-trail",
+    "/panduan",
     "/ubah-sandi",
   ],
 };
