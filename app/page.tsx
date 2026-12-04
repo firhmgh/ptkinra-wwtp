@@ -153,7 +153,7 @@ export default async function DashboardPage() {
                       {s.project_title}
                     </td>
                     <td className="font-mono text-xs tnum whitespace-nowrap">
-                      {s.current_step_number}/34 ({s.progress_percent}%)
+                      {s.current_step_number}/16 ({s.progress_percent}%)
                     </td>
                     <td className="text-xs text-muted whitespace-nowrap">
                       {s.locked_by_name || "Belum diklaim"}

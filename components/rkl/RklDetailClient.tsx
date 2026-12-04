@@ -81,13 +81,12 @@ export function RklDetailClient({
   const canUnlock =
     (user.role === "ketua_tim" || user.role === "superadmin_it") && Boolean(sub.locked_by_user_id);
 
-  // Pemetaan 5 Tahap Inti (Tanpa Tahap Direktur)
+  // Pemetaan 4 Tahap Alur Digital (Berakhir pada Persetujuan Ketua Tim & Cetak Basah)
   const STAGES = [
     { no: 1, label: "1. Pengajuan", min: 1, max: 4 },
     { no: 2, label: "2. Verifikasi", min: 5, max: 9 },
     { no: 3, label: "3. Perbaikan", min: 10, max: 14 },
-    { no: 4, label: "4. Persetujuan Ketua", min: 15, max: 28 },
-    { no: 5, label: "5. Disetujui / Selesai", min: 29, max: 34 },
+    { no: 4, label: "4. Persetujuan Ketua & Cetak Basah", min: 15, max: 16 },
   ];
 
   const nextActionHint = canClaim
@@ -118,13 +117,13 @@ export function RklDetailClient({
         <div className="flex flex-wrap items-center gap-2">
           <Chip tone={stMeta.tone} label={stMeta.label} />
           <Chip tone={slaMeta.tone} label={sub.sla_label || slaMeta.label} />
-          <Chip tone="brand" label={`Langkah ${sub.current_step_number}/34 (${sub.progress_percent}%)`} />
+          <Chip tone="brand" label={`Langkah ${sub.current_step_number}/16 (${sub.progress_percent}%)`} />
         </div>
       </div>
 
       {/* Stepper Horizontal 6 Tahap Inti (Benchmark Alur AMDALNET) + Tindakan Lanjutan */}
       <div className="card py-4 space-y-3">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
           {STAGES.map((stg) => {
             const isDone = sub.current_step_number > stg.max || sub.status === "selesai";
             const isCurrent =
@@ -281,7 +280,7 @@ export function RklDetailClient({
             onChange={(id) => setActiveTab(id as "matriks" | "catatan" | "dokumen")}
             ariaLabel="Tab detail RKL-RPL"
             items={[
-              { id: "matriks", label: "Matriks 34 Langkah", count: steps.length },
+              { id: "matriks", label: "Matriks 16 Langkah", count: steps.length },
               { id: "catatan", label: "Riwayat Catatan Pemeriksa", count: initialNotes.length },
               { id: "dokumen", label: "Dokumen & Versi", count: initialDocs.length },
             ]}
@@ -295,7 +294,7 @@ export function RklDetailClient({
                 <tr>
                   <th>No</th>
                   <th>Fase</th>
-                  <th>Tahapan (34 Langkah Pasti)</th>
+                  <th>Tahapan Alur Digital (1–16)</th>
                   <th>Penanggung Jawab</th>
                   <th>SLA</th>
                   <th>Status</th>
@@ -462,7 +461,7 @@ export function RklDetailClient({
                   <div><strong>Judul Kegiatan:</strong> {sub.project_title}</div>
                   <div><strong>Tanggal Pengajuan:</strong> {tanggalWib(sub.submitted_at, true)}</div>
                   <div><strong>Diverifikasi Oleh (Reviewer):</strong> {sub.locked_by_name || "–"} ({sub.locked_by_nik || "–"})</div>
-                  <div><strong>Status Saat Ini:</strong> Menunggu Persetujuan Ketua Tim (Langkah {sub.current_step_number}/34)</div>
+                  <div><strong>Status Saat Ini:</strong> Menunggu Persetujuan Ketua Tim (Langkah {sub.current_step_number}/16)</div>
                 </div>
                 <div className="mt-12 grid grid-cols-2 gap-8 text-xs text-[#0f2629]">
                   <div className="text-center">

@@ -22,9 +22,6 @@ const FASE_OPTIONS = [
   { id: "3", label: "Fase 3 (Langkah 7–9): Verifikasi Adm.", min: 7, max: 9 },
   { id: "4", label: "Fase 4 (Langkah 10–14): Perbaikan Adm.", min: 10, max: 14 },
   { id: "5", label: "Fase 5 (Langkah 15–16): Persetujuan Ketua", min: 15, max: 16 },
-  { id: "6", label: "Fase 6 (Langkah 17–25): Sidang & Direktur", min: 17, max: 25 },
-  { id: "7", label: "Fase 7 (Langkah 26–28): Revisi Sidang", min: 26, max: 28 },
-  { id: "8", label: "Fase 8 (Langkah 29–34): Keputusan & Arsip", min: 29, max: 34 },
 ];
 
 export function RklListClient({ user, initialData, initialTab = "semua" }: Props) {
@@ -103,17 +100,19 @@ export function RklListClient({ user, initialData, initialTab = "semua" }: Props
       key: "status",
       label: "Status Proses",
       allLabel: "Semua Status",
-      options: (Object.keys(RKL_STATUS_META) as RklStatus[]).map((k) => ({
-        value: k,
-        label: RKL_STATUS_META[k].label,
-      })),
+      options: (Object.keys(RKL_STATUS_META) as RklStatus[])
+        .filter((k) => k !== "menunggu_direktur")
+        .map((k) => ({
+          value: k,
+          label: RKL_STATUS_META[k].label,
+        })),
       value: statusFilter,
       onChange: setStatusFilter,
     },
     {
       key: "fase",
-      label: "Tahapan (34 Langkah)",
-      allLabel: "Semua Fase (1–34)",
+      label: "Tahapan (1–16)",
+      allLabel: "Semua Fase (1–16)",
       options: FASE_OPTIONS.map((f) => ({ value: f.id, label: f.label })),
       value: faseFilter,
       onChange: setFaseFilter,
@@ -280,7 +279,7 @@ export function RklListClient({ user, initialData, initialTab = "semua" }: Props
       numeric: true,
       render: (r) => (
         <span className="font-mono text-xs whitespace-nowrap">
-          Langkah {r.current_step_number}/34
+          Langkah {r.current_step_number}/16
         </span>
       ),
     },

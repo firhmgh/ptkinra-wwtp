@@ -211,8 +211,8 @@ export async function POST(
     sub.ketua_approved_by_user_id = session.id;
     sub.ketua_approved_at = now;
     sub.status = "disetujui";
-    sub.current_step_number = 31;
-    sub.progress_percent = 91;
+    sub.current_step_number = 16;
+    sub.progress_percent = 100;
     sub.sla_status = "selesai";
     sub.sla_label = "Disetujui Ketua Tim";
 
@@ -244,45 +244,7 @@ export async function POST(
     return NextResponse.json({ status: true, message: "Disetujui Ketua Tim (SoD). Status dokumen kini Disetujui.", data: sub });
   }
 
-  // 6. Keputusan Direktur (Disetujui / Ditolak)
-  if (action === "direktur_approve" || action === "direktur_reject") {
-    if (!hasPermission(session, "rkl:decide_direktur")) {
-      return NextResponse.json({ status: false, message: "Hanya Manajemen/Direktur yang berwenang menerbitkan keputusan." }, { status: 403 });
-    }
-    sub.director_decided_by_user_id = session.id;
-    sub.director_decided_at = now;
-    if (action === "direktur_approve") {
-      sub.status = "disetujui";
-      sub.current_step_number = 31;
-      sub.progress_percent = 91;
-      sub.sla_status = "selesai";
-      sub.sla_label = "Disetujui Direktur";
-      sub.director_decision_number = `DEMO/KINRA-DIR/SK-PLK/XII/2026/${sub.register_number.slice(-3)}`;
-    } else {
-      if (note.length < 15) {
-        return NextResponse.json({ status: false, message: "Alasan penolakan minimal 15 karakter." }, { status: 400 });
-      }
-      sub.status = "ditolak";
-      sub.rejection_reason = note;
-      sub.sla_status = "batal";
-      sub.sla_label = "Ditolak Direktur";
-    }
-
-    appendAuditLog({
-      actor_user_id: session.id,
-      actor_identifier: session.login_identifier,
-      actor_name: session.full_name,
-      actor_role: session.role,
-      action_code: action === "direktur_approve" ? "RKL_DIRECTOR_APPROVE" : "RKL_DIRECTOR_REJECT",
-      entity_type: "wwtp_rkl_submissions",
-      entity_id: sub.id,
-      before_data: before,
-      after_data: { status: sub.status, decision_number: sub.director_decision_number },
-    });
-    return NextResponse.json({ status: true, message: "Keputusan Direktur berhasil dicatat.", data: sub });
-  }
-
-  // 7. Unlock Darurat (Ketua Tim / Superadmin IT)
+  // 6. Unlock Darurat (Ketua Tim / Superadmin IT)
   if (action === "unlock_emergency") {
     if (!hasPermission(session, "rkl:unlock_emergency")) {
       return NextResponse.json({ status: false, message: "Tidak memiliki kewenangan unlock darurat." }, { status: 403 });
