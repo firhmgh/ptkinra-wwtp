@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Lock,
@@ -373,47 +374,71 @@ export function RklDetailClient({
         )}
 
         {activeTab === "dokumen" && (
-          <div className="table-wrap">
-            <table className="tbl">
-              <thead>
-                <tr>
-                  <th>Nama Berkas</th>
-                  <th>Versi &amp; Cap</th>
-                  <th className="num">Ukuran</th>
-                  <th>Status Arsip</th>
-                  <th>Tanggal Unggah</th>
-                </tr>
-              </thead>
-              <tbody>
-                {initialDocs.length === 0 ? (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs text-muted">
+                Setiap dokumen menggunakan format halaman penuh A4 (konsisten dengan template Surat Resmi PT KINRA).
+              </div>
+              <Link
+                href={`/rkl-rpl/${sub.id}/dokumen/lembar-verifikasi`}
+                className="btn btn-primary btn-sm"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Pratinjau Lembar Verifikasi (A4)</span>
+              </Link>
+            </div>
+            <div className="table-wrap">
+              <table className="tbl">
+                <thead>
                   <tr>
-                    <td colSpan={5} className="text-center py-8 text-xs text-muted">
-                      Belum ada dokumen terlampir.
-                    </td>
+                    <th>Nama Berkas</th>
+                    <th>Versi &amp; Cap</th>
+                    <th className="num">Ukuran</th>
+                    <th>Status Arsip</th>
+                    <th>Tanggal Unggah</th>
+                    <th>Aksi</th>
                   </tr>
-                ) : (
-                  initialDocs.map((d) => (
-                    <tr key={d.id}>
-                      <td className="text-xs font-semibold text-ink">{d.original_filename}</td>
-                      <td className="whitespace-nowrap">
-                        <Chip
-                          tone={d.control_stamp === "KADALUARSA" ? "na" : "good"}
-                          label={`v${d.version_number} · ${d.control_stamp}`}
-                        />
+                </thead>
+                <tbody>
+                  {initialDocs.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="text-center py-8 text-xs text-muted">
+                        Belum ada berkas unggahan. Gunakan tombol &ldquo;Pratinjau Lembar Verifikasi (A4)&rdquo; di atas untuk generate dokumen otomatis.
                       </td>
-                      <td className="num">{formatBytes(d.original_size_bytes)}</td>
-                      <td className="whitespace-nowrap">
-                        <Chip
-                          tone={d.storage_status === "archived_onedrive" ? "brand" : "info"}
-                          label={d.storage_status.replace(/_/g, " ").toUpperCase()}
-                        />
-                      </td>
-                      <td className="text-xs whitespace-nowrap">{tanggalWib(d.created_at)}</td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    initialDocs.map((d) => (
+                      <tr key={d.id}>
+                        <td className="text-xs font-semibold text-ink">{d.original_filename}</td>
+                        <td className="whitespace-nowrap">
+                          <Chip
+                            tone={d.control_stamp === "KADALUARSA" ? "na" : "good"}
+                            label={`v${d.version_number} · ${d.control_stamp}`}
+                          />
+                        </td>
+                        <td className="num">{formatBytes(d.original_size_bytes)}</td>
+                        <td className="whitespace-nowrap">
+                          <Chip
+                            tone={d.storage_status === "archived_onedrive" ? "brand" : "info"}
+                            label={d.storage_status.replace(/_/g, " ").toUpperCase()}
+                          />
+                        </td>
+                        <td className="text-xs whitespace-nowrap">{tanggalWib(d.created_at)}</td>
+                        <td>
+                          <Link
+                            href={`/rkl-rpl/${sub.id}/dokumen/${d.id}`}
+                            className="btn btn-primary btn-sm"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                            <span>Pratinjau / PDF</span>
+                          </Link>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>
