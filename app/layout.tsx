@@ -26,7 +26,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "Dashboard WWTP / IPAL PT KINRA",
   description:
-    "Sistem Informasi Lingkungan Hidup, Matriks 34 Langkah RKL-RPL Rinci, Administrasi Surat Resmi, Utilitas WTP/WWTP/Listrik, Checklist Audit, & ISPU PT Kawasan Industri Nusantara.",
+    "Sistem Informasi Lingkungan Hidup, Alur 4 Tahapan RKL-RPL Rinci, Administrasi Surat Resmi, Laporan Semesteran, & Operasional WTP/WWTP PT Kawasan Industri Nusantara.",
   icons: {
     icon: [
       { url: "/favicon.ico" },

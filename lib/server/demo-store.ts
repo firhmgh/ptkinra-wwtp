@@ -188,7 +188,7 @@ function makeStepMaster(): RklStepMaster[] {
     [13, "perbaikan_admin", "Fase 4: Siklus Perbaikan Adm.", "Pemeriksaan ulang revisi oleh Reviewer pengunci asal", "reviewer", 5, "sedang_diperiksa"],
     [14, "perbaikan_admin", "Fase 4: Siklus Perbaikan Adm.", "Penetapan Lengkap & Benar + Draf Pernyataan Verifikasi", "reviewer", 5, "menunggu_ketua_tim"],
     [15, "persetujuan_ketua", "Fase 5: Persetujuan Ketua (SoD)", "Peninjauan hasil verifikasi administratif oleh Ketua Tim", "ketua_tim", 2, "menunggu_ketua_tim"],
-    [16, "persetujuan_ketua", "Fase 5: Persetujuan Ketua (SoD)", "Persetujuan Ketua Tim (SoD) & Cetak Basah Pengesahan", "ketua_tim", 2, "disetujui"],
+    [16, "persetujuan_ketua", "Tahap 4: Persetujuan Ketua", "Persetujuan Ketua Tim (SoD) & Pengesahan Dokumen", "ketua_tim", 2, "disetujui"],
   ];
 
   return rows.map(([step_number, phase_code, phase_label, step_title, responsible_role, sla_days, default_status_code]) => ({

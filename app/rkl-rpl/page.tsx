@@ -29,7 +29,7 @@ export default async function RklRplPage({
       user={session}
       unreadNotifications={unreadNotif}
       openBucketCount={openBucketCount}
-      eyebrow="Dokumen Lingkungan · Matriks 34 Langkah"
+      eyebrow="Dokumen Lingkungan · 4 Tahapan Utama (16 Langkah · Belum Final)"
       pageTitle="Pengurusan RKL-RPL Rinci"
     >
       <RklListClient user={session} initialData={data} initialTab={initialTab} />

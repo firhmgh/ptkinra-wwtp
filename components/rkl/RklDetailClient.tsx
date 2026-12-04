@@ -82,12 +82,12 @@ export function RklDetailClient({
   const canUnlock =
     (user.role === "ketua_tim" || user.role === "superadmin_it") && Boolean(sub.locked_by_user_id);
 
-  // Pemetaan 4 Tahap Alur Digital (Berakhir pada Persetujuan Ketua Tim & Cetak Basah)
+  // Pemetaan 4 Tahapan Utama Alur RKL-RPL
   const STAGES = [
     { no: 1, label: "1. Pengajuan", min: 1, max: 4 },
     { no: 2, label: "2. Verifikasi", min: 5, max: 9 },
     { no: 3, label: "3. Perbaikan", min: 10, max: 14 },
-    { no: 4, label: "4. Persetujuan Ketua & Cetak Basah", min: 15, max: 16 },
+    { no: 4, label: "4. Persetujuan Ketua", min: 15, max: 16 },
   ];
 
   const nextActionHint = canClaim
@@ -97,10 +97,10 @@ export function RklDetailClient({
     : canTenantRevise
     ? "Tindakan Lanjutan: Baca catatan pemeriksa dan unggah dokumen perbaikan sebelum batas SLA 10 hari kerja."
     : canKetua
-    ? "Tindakan Lanjutan: Tinjau hasil verifikasi reviewer, cetak basah bila diperlukan, lalu berikan persetujuan Ketua Tim (Segregation of Duty)."
+    ? "Tindakan Lanjutan: Tinjau hasil verifikasi reviewer, cetak atau unduh PDF pengesahan bila diperlukan, lalu berikan persetujuan Ketua Tim (Segregation of Duty)."
     : sub.status === "selesai" || sub.status === "disetujui"
     ? "Status Proses: Persetujuan Lingkungan Kawasan telah diterbitkan. Surat resmi dan arsip tersedia untuk diunduh."
-    : "Status Proses: Berkas sedang berada pada tahap penanggung jawab terkait. Pantau progres pada matriks langkah di bawah.";
+    : "Status Proses: Berkas sedang berada pada tahap penanggung jawab terkait. Pantau progres pada tahapan di bawah.";
 
   return (
     <div className="space-y-5">
@@ -242,7 +242,7 @@ export function RklDetailClient({
                 className="btn btn-secondary"
               >
                 <Printer className="w-4 h-4" />
-                <span>Cetak Basah (Menunggu Ketua)</span>
+                <span>Cetak / Unduh PDF Pengesahan</span>
               </button>
             )}
 
@@ -443,7 +443,7 @@ export function RklDetailClient({
         )}
       </div>
 
-      {/* Modal Cetak Basah (Hanya untuk status Menunggu Ketua Tim) */}
+      {/* Modal Pratinjau & Cetak Lembar Pengesahan (Status Menunggu Ketua Tim) */}
       {showCetakBasah && canCetakBasah && (
         <div
           className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
@@ -455,12 +455,12 @@ export function RklDetailClient({
           >
             <div className="px-5 py-3.5 border-b border-[var(--line)] flex items-center justify-between no-print">
               <div className="font-bold text-sm text-ink">
-                Lembar Pengesahan Cetak Basah — {sub.register_number}
+                Lembar Pengesahan Dokumen — {sub.register_number}
               </div>
               <div className="flex items-center gap-2">
                 <button type="button" onClick={() => window.print()} className="btn btn-primary btn-sm">
                   <Printer className="w-4 h-4" />
-                  <span>Cetak Sekarang</span>
+                  <span>Cetak / Simpan PDF</span>
                 </button>
                 <button type="button" onClick={() => setShowCetakBasah(false)} className="icon-btn">
                   <X className="w-4 h-4" />
@@ -474,7 +474,7 @@ export function RklDetailClient({
                     <div className="text-base font-bold text-[#0f2629]">PT KAWASAN INDUSTRI NUSANTARA</div>
                     <div className="text-xs font-semibold text-[#008187]">KEK SEI MANGKEI · TIM PEMERIKSA RKL-RPL RINCI</div>
                     <div className="text-sm font-bold text-[#0f2629] mt-2">
-                      LEMBAR PENGESAHAN CETAK BASAH — MENUNGGU PERSETUJUAN KETUA TIM
+                      LEMBAR PENGESAHAN DOKUMEN — MENUNGGU PERSETUJUAN KETUA TIM
                     </div>
                   </div>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -491,13 +491,13 @@ export function RklDetailClient({
                 <div className="mt-12 grid grid-cols-2 gap-8 text-xs text-[#0f2629]">
                   <div className="text-center">
                     <div>Diverifikasi Oleh (Anggota Reviewer),</div>
-                    <div className="h-16" />
+                    <div className="h-20" />
                     <div className="font-bold underline">{sub.locked_by_name || "[Nama Reviewer]"}</div>
                     <div>NIK SAP: {sub.locked_by_nik || "–"}</div>
                   </div>
                   <div className="text-center">
-                    <div>Disetujui Oleh (Ketua Tim — Tanda Tangan Basah),</div>
-                    <div className="h-16" />
+                    <div>Disetujui Oleh (Ketua Tim),</div>
+                    <div className="h-20" />
                     <div className="font-bold underline">Tahan Franciskus Sianturi</div>
                     <div>Kepala Bagian Produksi Kawasan</div>
                   </div>

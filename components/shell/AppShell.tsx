@@ -10,6 +10,7 @@ import {
   FileCheck2,
   BookOpen,
   ShieldCheck,
+  SlidersHorizontal,
   Users,
   LogOut,
   KeyRound,
@@ -140,7 +141,7 @@ export function AppShell({
         { href: "/", label: "Dashboard", icon: LayoutDashboard },
         {
           href: "/rkl-rpl",
-          label: user.role === "tenant" ? "Pengajuan RKL-RPL" : "Pengurusan RKL-RPL",
+          label: "RKL-RPL",
           icon: FolderKanban,
         },
         { href: "/surat-resmi", label: "Surat Resmi", icon: Mail },
@@ -156,6 +157,7 @@ export function AppShell({
       title: "Pengaturan & Bantuan",
       items: [
         { href: "/audit-trail", label: "Audit SPI", icon: ShieldCheck },
+        { href: "/pengaturan/konfigurasi", label: "Master Konfigurasi", icon: SlidersHorizontal },
         { href: "/pengaturan/pengguna", label: "Manajemen Pengguna", icon: Users },
         { href: "/panduan", label: "Panduan Pengguna", icon: BookOpen },
         { href: "/ubah-sandi", label: "Ubah Kata Sandi", icon: KeyRound },
@@ -303,10 +305,7 @@ export function AppShell({
                                   <span className="truncate">{sub.label}</span>
                                   {sub.count !== undefined && (
                                     <span
-                                      className={`font-mono text-[11px] font-semibold px-2 py-0.5 rounded-full leading-none shrink-0 ${subActive
-                                          ? "bg-white/20 text-white"
-                                          : "bg-surface-2 text-muted"
-                                        }`}
+                                      className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-full leading-none shrink-0 bg-[#dc2626] text-white"
                                     >
                                       {sub.count}
                                     </span>

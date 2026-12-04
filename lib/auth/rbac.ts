@@ -72,6 +72,10 @@ export const ROLE_ALLOWED_ROUTES: Record<UserRole, string[]> = {
 };
 
 export function canAccessRoute(role: UserRole, pathname: string): boolean {
+  if (role === "superadmin_it") return true;
+  if (pathname.startsWith("/pengaturan/konfigurasi") && (role === "ketua_tim" || role === "kasubag_ipal" || role === "bmrti_it")) {
+    return true;
+  }
   const allowed = ROLE_ALLOWED_ROUTES[role] || ["/", "/ubah-sandi"];
   return allowed.some((base) =>
     base === "/" ? pathname === "/" : pathname === base || pathname.startsWith(`${base}/`)
@@ -114,6 +118,7 @@ const ROLE_PERMISSIONS: Record<UserRole, AppPermission[]> = {
 
 export function hasPermission(user: SessionUser | null, perm: AppPermission): boolean {
   if (!user) return false;
+  if (user.role === "superadmin_it") return true;
   if (user.permission_overrides && perm in user.permission_overrides) {
     return Boolean(user.permission_overrides[perm]);
   }

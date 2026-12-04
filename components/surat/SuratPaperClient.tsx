@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { Printer, Download, Pencil, RotateCcw } from "lucide-react";
+import Link from "next/link";
+import { Printer, Download, Pencil, RotateCcw, ExternalLink } from "lucide-react";
 import type { OfficialLetter } from "@/lib/types";
 import { LETTER_TYPE_LABELS, tanggalWib } from "@/lib/format";
 
@@ -72,7 +73,16 @@ export function SuratPaperClient({ letter }: { letter: OfficialLetter }) {
     <div className="space-y-4">
       {/* Toolbar Aksi Horizontal */}
       <div className="flex flex-wrap items-center justify-between gap-2 no-print">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {letter.submission_id && (
+            <Link
+              href={`/rkl-rpl/${letter.submission_id}`}
+              className="btn btn-secondary btn-sm"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>Buka Detail Pengajuan RKL-RPL</span>
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => setEditMode((v) => !v)}

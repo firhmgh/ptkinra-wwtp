@@ -28,7 +28,7 @@ export default async function PanduanPage() {
           {
             title: "2. Pengajuan & Revisi RKL-RPL Rinci (Tenant)",
             items: [
-              "Buka menu Pengurusan RKL-RPL, klik 'Ajukan RKL-RPL Baru' untuk mendaftarkan permohonan.",
+              "Buka menu RKL-RPL & Keranjang, klik 'Ajukan RKL-RPL Baru' untuk mendaftarkan permohonan.",
               "Jika berkas berstatus Perlu Perbaikan, buka detail berkas untuk membaca catatan resmi pemeriksa dan unggah revisi sebelum batas SLA 10 hari kerja.",
               "Revisi yang dikirim akan otomatis kembali ke reviewer pemeriksa sebelumnya.",
             ],
@@ -38,7 +38,7 @@ export default async function PanduanPage() {
     ...(isReviewer
       ? [
           {
-            title: "2. Antrean Pemeriksaan & Verifikasi Administratif (Reviewer)",
+            title: "2. Keranjang Review & Pemeriksaan Administratif (Reviewer)",
             items: [
               "Buka submenu 'Menunggu Pemeriksaan' di sidebar untuk melihat berkas baru yang belum diklaim.",
               "Klik 'Klaim' (Atomic Claim & Lock) agar berkas terkunci atas nama Anda dan tidak diperiksa ganda.",
@@ -50,10 +50,10 @@ export default async function PanduanPage() {
     ...(isKetua
       ? [
           {
-            title: "2. Persetujuan Ketua Tim & Cetak Basah (Segregation of Duty)",
+            title: "2. Persetujuan Ketua Tim (Segregation of Duty)",
             items: [
               "Buka submenu 'Menunggu Ketua' di sidebar untuk melihat berkas yang telah dinyatakan Lengkap & Benar oleh reviewer.",
-              "Gunakan tombol 'Cetak Basah (Menunggu Ketua)' untuk mencetak lembar pengesahan tanda tangan basah.",
+              "Gunakan tombol 'Cetak / Unduh PDF Pengesahan' untuk mencetak dokumen pengesahan yang akan ditandatangani secara manual.",
               "Klik 'Setujui Ketua Tim (SoD)' untuk mengesahkan berkas. Sistem menolak persetujuan apabila akun Ketua sama dengan reviewer pemeriksa.",
             ],
           },

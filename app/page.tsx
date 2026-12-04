@@ -7,7 +7,6 @@ import { getSupabaseAdmin } from "@/lib/server/supabase";
 import { AppShell } from "@/components/shell/AppShell";
 import { Chip } from "@/components/kinra/Chip";
 import {
-  ISPU_META,
   RKL_STATUS_META,
   SLA_STATUS_META,
   angka,
@@ -41,9 +40,6 @@ export default async function DashboardPage() {
     ? store.semesterReports.filter((r) => r.tenant_id === session.tenant_id)
     : store.semesterReports;
   const semAccepted = semReports.filter((r) => r.status === "diterima_terbit_bukti").length;
-
-  const latestIspu = store.ispuReadings[0];
-  const ispuMeta = ISPU_META[latestIspu?.ispu_category || "baik"] || ISPU_META.baik;
 
   const unreadNotif = store.notifications.filter(
     (n) => n.recipient_user_id === session.id && !n.is_read
@@ -110,7 +106,7 @@ export default async function DashboardPage() {
   }
 
   const headline = isTenant
-    ? `${submissions.length} pengajuan RKL-RPL Anda · Indeks Udara KEK ${latestIspu?.ispu_score ?? "–"} (${ispuMeta.label})`
+    ? `${submissions.length} pengajuan RKL-RPL Anda · ${semAccepted} Laporan Semester Terbit Bukti Lapor`
     : `${submissions.length} pengajuan RKL-RPL (${openBucket.length} Menunggu Pemeriksaan) · Kepatuhan SLA ${persen(slaPct)}`;
 
   return (
@@ -126,12 +122,12 @@ export default async function DashboardPage() {
         className="card p-0 mb-5 overflow-x-auto"
         aria-label="Ringkasan KPI Utama"
       >
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[var(--line)]">
+        <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[var(--line)]">
           <div className="px-5 py-4">
             <div className="eyebrow">Pengajuan RKL-RPL</div>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="tile-value text-ink">{angka(submissions.length)}</span>
-              <span className="text-xs text-muted">{activeCount} aktif · {openBucket.length} OPEN</span>
+              <span className="text-xs text-muted">{activeCount} aktif · {openBucket.length} menunggu</span>
             </div>
           </div>
           <div className="px-5 py-4">
@@ -148,15 +144,6 @@ export default async function DashboardPage() {
                 {semAccepted}/{isTenant ? 1 : store.tenants.length}
               </span>
               <span className="text-xs text-muted">Terbit Bukti Lapor</span>
-            </div>
-          </div>
-          <div className="px-5 py-4">
-            <div className="eyebrow">Kualitas Udara ISPU</div>
-            <div className="mt-1 flex items-center gap-2.5">
-              <span className="tile-value text-ink">
-                {latestIspu ? angka(latestIspu.ispu_score) : "–"}
-              </span>
-              <Chip tone={ispuMeta.tone} label={ispuMeta.label} />
             </div>
           </div>
         </div>
