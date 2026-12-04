@@ -6,11 +6,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   LayoutDashboard,
   FolderKanban,
-  Mail,
-  FileCheck2,
   BookOpen,
   ShieldCheck,
-  SlidersHorizontal,
   Users,
   LogOut,
   KeyRound,
@@ -60,8 +57,7 @@ export function AppShell({
     semua: number;
     open: number;
     mine: number;
-    ketua: number;
-    direktur: number;
+    returned: number;
     done: number;
   } | null>(null);
 
@@ -77,11 +73,10 @@ export function AppShell({
         const rows = json.data as Array<{ status: string; locked_by_user_id: string | null }>;
         setRklCounts({
           semua: rows.length,
-          open: rows.filter((r) => r.status === "menunggu_reviewer").length,
-          mine: rows.filter((r) => r.locked_by_user_id === user.id).length,
-          ketua: rows.filter((r) => r.status === "menunggu_ketua_tim").length,
-          direktur: rows.filter((r) => r.status === "menunggu_direktur").length,
-          done: rows.filter((r) => ["disetujui", "selesai"].includes(r.status)).length,
+          open: rows.filter((r) => r.status === "menunggu_reviewer" || r.status === "revisi_dikirim").length,
+          mine: rows.filter((r) => r.locked_by_user_id === user.id && r.status !== "disetujui").length,
+          returned: rows.filter((r) => r.status === "perlu_perbaikan").length,
+          done: rows.filter((r) => r.status === "disetujui").length,
         });
       })
       .catch(() => { });
@@ -141,30 +136,30 @@ export function AppShell({
       title: "Utama",
       items: [
         { href: "/", label: "Dashboard", icon: LayoutDashboard },
-        { href: "/surat-resmi", label: "Surat Resmi", icon: Mail },
       ],
     },
     {
       title: "RKL-RPL",
-      items: [
-        { href: "/rkl-rpl", label: "Semua", icon: FolderKanban, rklTab: "semua", badge: rklCounts?.semua },
-        { href: "/rkl-rpl?tab=open", label: "Menunggu Pemeriksaan", icon: FolderKanban, rklTab: "open", badge: rklCounts?.open },
-        { href: "/rkl-rpl?tab=mine", label: "Tugas Saya", icon: FolderKanban, rklTab: "mine", badge: rklCounts?.mine },
-        { href: "/rkl-rpl?tab=ketua", label: "Menunggu Ketua", icon: FolderKanban, rklTab: "ketua", badge: rklCounts?.ketua },
-        { href: "/rkl-rpl?tab=done", label: "Disetujui / Selesai", icon: FolderKanban, rklTab: "done", badge: rklCounts?.done },
-      ],
-    },
-    {
-      title: "Operasional & Lingkungan",
-      items: [
-        { href: "/laporan-semester", label: "Laporan Semesteran", icon: FileCheck2 },
-      ],
+      items:
+        user.role === "tenant"
+          ? [
+              { href: "/rkl-rpl", label: "Pengajuan Saya", icon: FolderKanban, rklTab: "semua", badge: rklCounts?.semua },
+              { href: "/rkl-rpl?tab=open", label: "Menunggu Pemeriksaan", icon: FolderKanban, rklTab: "open", badge: rklCounts?.open },
+              { href: "/rkl-rpl?tab=returned", label: "Dikembalikan", icon: FolderKanban, rklTab: "returned", badge: rklCounts?.returned },
+              { href: "/rkl-rpl?tab=done", label: "Diterima", icon: FolderKanban, rklTab: "done", badge: rklCounts?.done },
+            ]
+          : [
+              { href: "/rkl-rpl", label: "Semua", icon: FolderKanban, rklTab: "semua", badge: rklCounts?.semua },
+              { href: "/rkl-rpl?tab=open", label: "Menunggu Pemeriksaan", icon: FolderKanban, rklTab: "open", badge: rklCounts?.open },
+              { href: "/rkl-rpl?tab=mine", label: "Tugas Saya", icon: FolderKanban, rklTab: "mine", badge: rklCounts?.mine },
+              { href: "/rkl-rpl?tab=returned", label: "Dikembalikan", icon: FolderKanban, rklTab: "returned", badge: rklCounts?.returned },
+              { href: "/rkl-rpl?tab=done", label: "Diterima", icon: FolderKanban, rklTab: "done", badge: rklCounts?.done },
+            ],
     },
     {
       title: "Pengaturan & Bantuan",
       items: [
         { href: "/audit-trail", label: "Audit SPI", icon: ShieldCheck },
-        { href: "/pengaturan/konfigurasi", label: "Pengaturan Pemeriksaan", icon: SlidersHorizontal },
         { href: "/pengaturan/pengguna", label: "Manajemen Pengguna", icon: Users },
         { href: "/panduan", label: "Panduan Pengguna", icon: BookOpen },
         { href: "/ubah-sandi", label: "Ubah Kata Sandi", icon: KeyRound },
@@ -399,7 +394,6 @@ export function AppShell({
         {[
           { href: "/", label: "Beranda", icon: LayoutDashboard },
           { href: "/rkl-rpl", label: "RKL-RPL", icon: FolderKanban },
-          { href: "/laporan-semester", label: "Semester", icon: FileCheck2 },
           { href: "/panduan", label: "Panduan", icon: BookOpen },
         ]
           .filter((tab) => isVisible(tab.href))

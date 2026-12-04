@@ -26,56 +26,17 @@ export type AppPermission =
 export const ROLE_ALLOWED_ROUTES: Record<UserRole, string[]> = {
   superadmin_it: ["/", "/pengaturan/pengguna", "/audit-trail", "/panduan", "/ubah-sandi"],
   bmrti_it: ["/", "/pengaturan/pengguna", "/audit-trail", "/panduan", "/ubah-sandi"],
-  kasubag_ipal: [
-    "/",
-    "/rkl-rpl",
-    "/surat-resmi",
-    "/laporan-semester",
-    "/panduan",
-    "/ubah-sandi",
-  ],
-  reviewer: ["/", "/rkl-rpl", "/surat-resmi", "/panduan", "/ubah-sandi"],
-  ketua_tim: [
-    "/",
-    "/rkl-rpl",
-    "/surat-resmi",
-    "/laporan-semester",
-    "/panduan",
-    "/ubah-sandi",
-  ],
-  tenant: [
-    "/",
-    "/rkl-rpl",
-    "/surat-resmi",
-    "/laporan-semester",
-    "/panduan",
-    "/ubah-sandi",
-  ],
-  manajemen: [
-    "/",
-    "/rkl-rpl",
-    "/surat-resmi",
-    "/laporan-semester",
-    "/panduan",
-    "/ubah-sandi",
-  ],
+  kasubag_ipal: ["/", "/rkl-rpl", "/panduan", "/ubah-sandi"],
+  reviewer: ["/", "/rkl-rpl", "/panduan", "/ubah-sandi"],
+  ketua_tim: ["/", "/rkl-rpl", "/panduan", "/ubah-sandi"],
+  tenant: ["/", "/rkl-rpl", "/panduan", "/ubah-sandi"],
+  manajemen: ["/", "/rkl-rpl", "/panduan", "/ubah-sandi"],
   pemasaran: ["/", "/panduan", "/ubah-sandi"],
-  spi: [
-    "/",
-    "/rkl-rpl",
-    "/surat-resmi",
-    "/laporan-semester",
-    "/audit-trail",
-    "/panduan",
-    "/ubah-sandi",
-  ],
+  spi: ["/", "/rkl-rpl", "/audit-trail", "/panduan", "/ubah-sandi"],
 };
 
 export function canAccessRoute(role: UserRole, pathname: string): boolean {
   if (role === "superadmin_it") return true;
-  if (pathname.startsWith("/pengaturan/konfigurasi") && (role === "ketua_tim" || role === "kasubag_ipal" || role === "bmrti_it")) {
-    return true;
-  }
   const allowed = ROLE_ALLOWED_ROUTES[role] || ["/", "/ubah-sandi"];
   return allowed.some((base) =>
     base === "/" ? pathname === "/" : pathname === base || pathname.startsWith(`${base}/`)

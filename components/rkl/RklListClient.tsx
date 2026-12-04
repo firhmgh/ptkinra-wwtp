@@ -4,187 +4,88 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus, Lock, Eye } from "lucide-react";
-import type { RklStatus, RklSubmission, SessionUser, SlaStatus } from "@/lib/types";
-import { RKL_STATUS_META, SLA_STATUS_META, tanggalWib } from "@/lib/format";
+import type { SessionUser } from "@/lib/types";
+import { tanggalWib } from "@/lib/format";
+import { RKL_SIMPLE_STATUS, RKL_TABS, rklStatusMeta, formatBytes, RKL_MAX_BYTES } from "@/lib/rkl-ui";
 import { Chip } from "@/components/kinra/Chip";
 import { KinraDataTable, type DataColumn } from "@/components/kinra/KinraDataTable";
 import { KinraFilterBar, type FilterFieldConfig } from "@/components/kinra/KinraFilterBar";
+import { uploadRklPdf } from "@/components/rkl/uploadRklPdf";
+
+export interface RklListRow {
+  id: string;
+  register_number: string;
+  tenant_id: string;
+  tenant_name: string;
+  tenant_code: string;
+  project_title: string;
+  status: string;
+  revision_round: number;
+  locked_by_user_id: string | null;
+  locked_by_name: string | null;
+  submitted_at: string;
+  updated_at: string;
+}
 
 interface Props {
   user: SessionUser;
-  initialData: RklSubmission[];
+  initialData: RklListRow[];
   initialTab?: string;
+  canReview: boolean;
 }
 
-const FASE_OPTIONS = [
-  { id: "1", label: "Fase 1 (Langkah 1–4): Registrasi", min: 1, max: 4 },
-  { id: "2", label: "Fase 2 (Langkah 5–6): Antrean Pemeriksaan", min: 5, max: 6 },
-  { id: "3", label: "Fase 3 (Langkah 7–9): Verifikasi Adm.", min: 7, max: 9 },
-  { id: "4", label: "Fase 4 (Langkah 10–14): Perbaikan Adm.", min: 10, max: 14 },
-  { id: "5", label: "Fase 5 (Langkah 15–16): Persetujuan Ketua", min: 15, max: 16 },
-];
-
-export function RklListClient({ user, initialData, initialTab = "semua" }: Props) {
+export function RklListClient({ user, initialData, initialTab = "semua", canReview }: Props) {
   const router = useRouter();
-  const [rows, setRows] = useState<RklSubmission[]>(initialData);
+  const [rows, setRows] = useState<RklListRow[]>(initialData);
   const [tab, setTab] = useState<string>(initialTab);
+  useEffect(() => setTab(initialTab), [initialTab]);
+  useEffect(() => setRows(initialData), [initialData]);
 
-  useEffect(() => {
-    setTab(initialTab);
-  }, [initialTab]);
-  const [tenantFilter, setTenantFilter] = useState<string>("");
-  const [statusFilter, setStatusFilter] = useState<string>("");
-  const [faseFilter, setFaseFilter] = useState<string>("");
-  const [reviewerFilter, setReviewerFilter] = useState<string>("");
-  const [slaFilter, setSlaFilter] = useState<string>("");
-  const [yearFilter, setYearFilter] = useState<string>("");
-
+  const [tenantFilter, setTenantFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+
   const [showNewModal, setShowNewModal] = useState(false);
   const [projectTitle, setProjectTitle] = useState("");
   const [submissionType, setSubmissionType] = useState<"baru" | "perubahan" | "perpanjangan">("baru");
-  const [filename, setFilename] = useState("Dokumen_RKL_RPL_v1.pdf");
+  const [file, setFile] = useState<File | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const isTenant = user.role === "tenant";
 
   const tenantOptions = useMemo(() => {
     const map = new Map<string, string>();
-    rows.forEach((r) => {
-      if (r.tenant_id && r.tenant_name) map.set(r.tenant_id, r.tenant_name);
-    });
-    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+    rows.forEach((r) => map.set(r.tenant_id, r.tenant_name));
+    return Array.from(map.entries()).map(([value, label]) => ({ value, label }));
   }, [rows]);
-
-  const reviewerOptions = useMemo(() => {
-    const map = new Map<string, string>();
-    rows.forEach((r) => {
-      if (r.locked_by_user_id && r.locked_by_name) {
-        map.set(r.locked_by_user_id, r.locked_by_name);
-      }
-    });
-    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
-  }, [rows]);
-
-  const yearOptions = useMemo(() => {
-    const set = new Set<string>();
-    rows.forEach((r) => {
-      const y = new Date(r.submitted_at).getFullYear();
-      if (!Number.isNaN(y)) set.add(String(y));
-    });
-    return Array.from(set).sort().reverse();
-  }, [rows]);
-
-  const activeFilterCount = [
-    tenantFilter,
-    statusFilter,
-    faseFilter,
-    reviewerFilter,
-    slaFilter,
-    yearFilter,
-    tab !== "semua" ? tab : "",
-  ].filter(Boolean).length;
 
   const filterFields: FilterFieldConfig[] = [
-    ...(user.role !== "tenant"
-      ? [
-          {
-            key: "tenant",
-            label: "Tenant",
-            allLabel: "Semua Tenant",
-            options: tenantOptions.map((t) => ({ value: t.id, label: t.name })),
-            value: tenantFilter,
-            onChange: setTenantFilter,
-          },
-        ]
+    ...(!isTenant
+      ? [{ key: "tenant", label: "Tenant", allLabel: "Semua Tenant", options: tenantOptions, value: tenantFilter, onChange: setTenantFilter }]
       : []),
     {
       key: "status",
-      label: "Status Proses",
+      label: "Status",
       allLabel: "Semua Status",
-      options: (Object.keys(RKL_STATUS_META) as RklStatus[])
-        .filter((k) => k !== "menunggu_direktur")
-        .map((k) => ({
-          value: k,
-          label: RKL_STATUS_META[k].label,
-        })),
+      options: Object.entries(RKL_SIMPLE_STATUS).map(([value, m]) => ({ value, label: m.label })),
       value: statusFilter,
       onChange: setStatusFilter,
     },
-    {
-      key: "fase",
-      label: "Tahapan (1–16)",
-      allLabel: "Semua Fase (1–16)",
-      options: FASE_OPTIONS.map((f) => ({ value: f.id, label: f.label })),
-      value: faseFilter,
-      onChange: setFaseFilter,
-    },
-    {
-      key: "reviewer",
-      label: "Reviewer",
-      allLabel: "Semua Reviewer",
-      options: [
-        { value: "__unclaimed__", label: "Belum Diklaim (OPEN)" },
-        ...reviewerOptions.map((rev) => ({ value: rev.id, label: rev.name })),
-      ],
-      value: reviewerFilter,
-      onChange: setReviewerFilter,
-    },
-    {
-      key: "sla",
-      label: "Status SLA",
-      allLabel: "Semua SLA",
-      options: (Object.keys(SLA_STATUS_META) as SlaStatus[]).map((k) => ({
-        value: k,
-        label: SLA_STATUS_META[k].label,
-      })),
-      value: slaFilter,
-      onChange: setSlaFilter,
-    },
-    {
-      key: "year",
-      label: "Tahun",
-      allLabel: "Semua Tahun",
-      options: yearOptions.map((y) => ({ value: y, label: y })),
-      value: yearFilter,
-      onChange: setYearFilter,
-    },
   ];
 
-  const resetFilters = () => {
-    setTab("semua");
-    setTenantFilter("");
-    setStatusFilter("");
-    setFaseFilter("");
-    setReviewerFilter("");
-    setSlaFilter("");
-    setYearFilter("");
-  };
+  const activeFilterCount = [tenantFilter, statusFilter, tab !== "semua" ? tab : ""].filter(Boolean).length;
 
   const filteredRows = useMemo(() => {
     return rows.filter((r) => {
-      if (tab === "open" && r.status !== "menunggu_reviewer") return false;
-      if (tab === "mine" && r.locked_by_user_id !== user.id) return false;
-      if (tab === "ketua" && r.status !== "menunggu_ketua_tim") return false;
-      if (tab === "direktur" && r.status !== "menunggu_direktur") return false;
-      if (tab === "done" && !["disetujui", "selesai"].includes(r.status)) return false;
-
+      if (tab === "mine") {
+        if (r.locked_by_user_id !== user.id || r.status === "disetujui") return false;
+      } else if (tab in RKL_TABS && !RKL_TABS[tab as keyof typeof RKL_TABS](r.status)) return false;
       if (tenantFilter && r.tenant_id !== tenantFilter) return false;
       if (statusFilter && r.status !== statusFilter) return false;
-      if (slaFilter && r.sla_status !== slaFilter) return false;
-      if (reviewerFilter === "__unclaimed__" && r.locked_by_user_id !== null) return false;
-      if (reviewerFilter && reviewerFilter !== "__unclaimed__" && r.locked_by_user_id !== reviewerFilter) {
-        return false;
-      }
-      if (faseFilter) {
-        const f = FASE_OPTIONS.find((x) => x.id === faseFilter);
-        if (f && (r.current_step_number < f.min || r.current_step_number > f.max)) return false;
-      }
-      if (yearFilter) {
-        const y = String(new Date(r.submitted_at).getFullYear());
-        if (y !== yearFilter) return false;
-      }
       return true;
     });
-  }, [rows, tab, user.id, tenantFilter, statusFilter, faseFilter, reviewerFilter, slaFilter, yearFilter]);
+  }, [rows, tab, user.id, tenantFilter, statusFilter]);
 
   const handleClaim = async (id: string) => {
     setBusyId(id);
@@ -197,11 +98,9 @@ export function RklListClient({ user, initialData, initialTab = "semua" }: Props
       });
       const json = await res.json();
       if (res.ok && json.status) {
-        setRows((prev) => prev.map((r) => (r.id === id ? json.data : r)));
-        setToast("Berkas berhasil diklaim & dikunci (Atomic Claim & Lock).");
-        router.refresh();
+        router.push(`/rkl-rpl/${id}`);
       } else {
-        setToast(json.message || "Gagal mengklaim berkas.");
+        setToast(json.message || "Gagal mengambil berkas.");
       }
     } finally {
       setBusyId(null);
@@ -210,33 +109,40 @@ export function RklListClient({ user, initialData, initialTab = "semua" }: Props
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+    if (!file) {
+      setFormError("Pilih berkas PDF dokumen RKL-RPL.");
+      return;
+    }
     setBusyId("new");
     try {
+      const up = await uploadRklPdf(file);
       const res = await fetch("/api/rkl-rpl", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           project_title: projectTitle,
           submission_type: submissionType,
-          filename,
+          object_path: up.path,
+          filename: up.filename,
         }),
       });
       const json = await res.json();
-      if (res.ok && json.status) {
-        setRows((prev) => [json.data, ...prev]);
-        setShowNewModal(false);
-        setProjectTitle("");
-        setToast(`Pengajuan ${json.data.register_number} berhasil teregistrasi dan masuk Antrean Pemeriksaan.`);
-        router.refresh();
-      } else {
-        setToast(json.message || "Gagal mengajukan RKL-RPL.");
-      }
+      if (!res.ok || !json.status) throw new Error(json.message || "Gagal mengirim pengajuan.");
+      setRows((prev) => [json.data, ...prev]);
+      setShowNewModal(false);
+      setProjectTitle("");
+      setFile(null);
+      setToast(`Pengajuan ${json.data.register_number} berhasil dikirim dan menunggu pemeriksaan.`);
+      router.refresh();
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Gagal mengirim pengajuan.");
     } finally {
       setBusyId(null);
     }
   };
 
-  const columns: DataColumn<RklSubmission>[] = [
+  const columns: DataColumn<RklListRow>[] = [
     {
       key: "no",
       label: "No",
@@ -244,24 +150,24 @@ export function RklListClient({ user, initialData, initialTab = "semua" }: Props
       exportValue: () => "",
       render: (_, i) => <span className="font-mono text-xs text-muted">{i + 1}</span>,
     },
-    {
-      key: "tenant_name",
-      label: "Identitas Tenant",
-      render: (r) => (
-        <div>
-          <div className="font-semibold text-ink text-xs whitespace-nowrap">{r.tenant_name}</div>
-          <div className="font-mono text-[11px] text-muted">{r.tenant_code}</div>
-        </div>
-      ),
-    },
+    ...(!isTenant
+      ? [
+          {
+            key: "tenant_name",
+            label: "Tenant",
+            render: (r: RklListRow) => (
+              <div>
+                <div className="font-semibold text-ink text-xs whitespace-nowrap">{r.tenant_name}</div>
+                <div className="font-mono text-[11px] text-muted">{r.tenant_code}</div>
+              </div>
+            ),
+          } as DataColumn<RklListRow>,
+        ]
+      : []),
     {
       key: "register_number",
       label: "No. Register",
-      render: (r) => (
-        <span className="font-mono text-xs font-semibold text-brand whitespace-nowrap">
-          {r.register_number}
-        </span>
-      ),
+      render: (r) => <span className="font-mono text-xs font-semibold text-brand whitespace-nowrap">{r.register_number}</span>,
     },
     {
       key: "project_title",
@@ -271,24 +177,16 @@ export function RklListClient({ user, initialData, initialTab = "semua" }: Props
     {
       key: "submitted_at",
       label: "Tgl Pengajuan",
-      render: (r) => <span className="text-xs whitespace-nowrap">{tanggalWib(r.submitted_at)}</span>,
-    },
-    {
-      key: "current_step_number",
-      label: "Tahapan",
-      numeric: true,
-      render: (r) => (
-        <span className="font-mono text-xs whitespace-nowrap">
-          Langkah {r.current_step_number}/16
-        </span>
-      ),
+      exportValue: (r) => tanggalWib(r.submitted_at, true),
+      render: (r) => <span className="text-xs whitespace-nowrap">{tanggalWib(r.submitted_at, true)}</span>,
     },
     {
       key: "status",
       label: "Status",
+      exportValue: (r) => rklStatusMeta(r.status).label,
       render: (r) => {
-        const meta = RKL_STATUS_META[r.status];
-        return <Chip tone={meta.tone} label={meta.label} />;
+        const m = rklStatusMeta(r.status);
+        return <Chip tone={m.tone} label={m.label} />;
       },
     },
     {
@@ -296,43 +194,22 @@ export function RklListClient({ user, initialData, initialTab = "semua" }: Props
       label: "Reviewer",
       render: (r) =>
         r.locked_by_name ? (
-          <div className="text-xs whitespace-nowrap">
-            <div className="font-medium text-ink">{r.locked_by_name}</div>
-            <div className="font-mono text-[10.5px] text-muted">{r.locked_by_nik}</div>
-          </div>
+          <span className="text-xs font-medium text-ink whitespace-nowrap">{r.locked_by_name}</span>
         ) : (
-          <span className="text-xs text-muted italic">Belum diklaim</span>
+          <span className="text-xs text-muted italic">Belum diperiksa</span>
         ),
-    },
-    {
-      key: "sla_status",
-      label: "Batas SLA",
-      render: (r) => {
-        const meta = SLA_STATUS_META[r.sla_status];
-        return <Chip tone={meta.tone} label={r.sla_label || meta.label} />;
-      },
-    },
-    {
-      key: "progress_percent",
-      label: "Progres",
-      numeric: true,
-      render: (r) => <span className="font-mono text-xs font-semibold">{r.progress_percent}%</span>,
     },
     {
       key: "aksi",
       label: "Aksi",
       sortable: false,
+      exportValue: () => "",
       render: (r) => (
-        <div className="flex items-center gap-1.5">
-          {user.is_rkl_reviewer && r.status === "menunggu_reviewer" && !r.locked_by_user_id && (
-            <button
-              type="button"
-              disabled={busyId === r.id}
-              onClick={() => handleClaim(r.id)}
-              className="btn btn-primary btn-sm"
-            >
+        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+          {canReview && r.status === "menunggu_reviewer" && !r.locked_by_user_id && (
+            <button type="button" disabled={busyId === r.id} onClick={() => handleClaim(r.id)} className="btn btn-primary btn-sm">
               <Lock className="w-3.5 h-3.5" />
-              <span>{busyId === r.id ? "..." : "Klaim"}</span>
+              <span>{busyId === r.id ? "..." : "Periksa"}</span>
             </button>
           )}
           <Link href={`/rkl-rpl/${r.id}`} className="btn btn-secondary btn-sm">
@@ -355,36 +232,34 @@ export function RklListClient({ user, initialData, initialTab = "semua" }: Props
         </div>
       )}
 
-      {/* Tombol Ajukan RKL-RPL Baru (Khusus Tenant) */}
-      {user.role === "tenant" && (
+      {isTenant && (
         <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={() => setShowNewModal(true)}
-            className="btn btn-primary"
-          >
+          <button type="button" onClick={() => setShowNewModal(true)} className="btn btn-primary">
             <Plus className="w-4 h-4" />
-            <span>Ajukan RKL-RPL Baru</span>
+            <span>Unggah Dokumen RKL-RPL</span>
           </button>
         </div>
       )}
 
-      {/* Reusable Filter Bar KINRA */}
       <KinraFilterBar
         fields={filterFields}
         activeCount={activeFilterCount}
-        onReset={resetFilters}
+        onReset={() => {
+          setTab("semua");
+          setTenantFilter("");
+          setStatusFilter("");
+        }}
       />
 
-      {/* Tabel Utama Full-Width */}
       <div className="card">
         <KinraDataTable
-          title="Daftar Pengajuan RKL-RPL Rinci PT KINRA"
+          title={isTenant ? "Pengajuan RKL-RPL Saya" : "Daftar Pengajuan RKL-RPL"}
           data={filteredRows}
           columns={columns}
           searchKeys={["register_number", "tenant_name", "project_title", "locked_by_name"]}
-          searchPlaceholder="Cari nomor register, tenant, judul kegiatan, atau reviewer..."
+          searchPlaceholder="Cari nomor register, tenant, atau judul kegiatan..."
           exportFileName="daftar-rkl-rpl-kinra"
+          emptyMessage={isTenant ? "Belum ada pengajuan. Klik “Unggah Dokumen RKL-RPL” untuk memulai." : "Tidak ada pengajuan pada daftar ini."}
           onRowClick={(r) => router.push(`/rkl-rpl/${r.id}`)}
         />
       </div>
@@ -393,19 +268,17 @@ export function RklListClient({ user, initialData, initialTab = "semua" }: Props
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <div className="card w-full max-w-lg bg-surface">
             <div className="eyebrow mb-1">Portal Tenant · Pengajuan Baru</div>
-            <h3 className="text-lg font-bold text-ink mb-4">Ajukan Permohonan RKL-RPL Rinci</h3>
+            <h3 className="text-lg font-bold text-ink mb-4">Unggah Dokumen RKL-RPL</h3>
             <form onSubmit={handleCreate} className="space-y-4">
               <div>
                 <label className="field-label">Jenis Pengajuan</label>
                 <select
                   value={submissionType}
-                  onChange={(e) =>
-                    setSubmissionType(e.target.value as "baru" | "perubahan" | "perpanjangan")
-                  }
+                  onChange={(e) => setSubmissionType(e.target.value as "baru" | "perubahan" | "perpanjangan")}
                   className="input"
                 >
                   <option value="baru">Baru</option>
-                  <option value="perubahan">Perubahan / Ekspansi</option>
+                  <option value="perubahan">Perubahan</option>
                   <option value="perpanjangan">Perpanjangan</option>
                 </select>
               </div>
@@ -422,25 +295,32 @@ export function RklListClient({ user, initialData, initialTab = "semua" }: Props
                 />
               </div>
               <div>
-                <label className="field-label">Nama Berkas Dokumen Utama (PDF)</label>
+                <label className="field-label">Dokumen RKL-RPL (PDF, maks. 50 MB) *</label>
                 <input
-                  type="text"
-                  value={filename}
-                  onChange={(e) => setFilename(e.target.value)}
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] || null;
+                    setFormError(null);
+                    if (f && f.size > RKL_MAX_BYTES) setFormError("Ukuran berkas melebihi batas 50 MB.");
+                    setFile(f);
+                  }}
                   className="input"
                   required
                 />
+                {file && (
+                  <p className="text-[11px] text-muted mt-1">
+                    {file.name} · {formatBytes(file.size)}
+                  </p>
+                )}
               </div>
+              {formError && <p className="text-xs font-semibold text-[var(--txt-bad)]">{formError}</p>}
               <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowNewModal(false)}
-                  className="btn btn-secondary"
-                >
+                <button type="button" onClick={() => setShowNewModal(false)} className="btn btn-secondary" disabled={busyId === "new"}>
                   Batal
                 </button>
                 <button type="submit" disabled={busyId === "new"} className="btn btn-primary">
-                  {busyId === "new" ? "Mengirim..." : "Kirim Pengajuan"}
+                  {busyId === "new" ? "Mengunggah..." : "Kirim Pengajuan"}
                 </button>
               </div>
             </form>
