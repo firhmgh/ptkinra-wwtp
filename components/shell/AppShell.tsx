@@ -307,7 +307,7 @@ export function AppShell({
                               }`}
                           />
                           {!collapsed && <span className="truncate flex-1">{item.label}</span>}
-                          {!collapsed && item.badge !== undefined && (
+                          {!collapsed && typeof item.badge === "number" && item.badge > 0 && (
                             <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-full leading-none shrink-0 bg-[#dc2626] text-white">
                               {item.badge}
                             </span>
