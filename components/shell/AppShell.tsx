@@ -165,23 +165,23 @@ export function AppShell({
       items:
         user.role === "tenant"
           ? [
-              { href: "/rkl-rpl", label: "Pengajuan Saya", icon: FolderKanban, rklTab: "semua", badge: rklCounts?.semua },
-              { href: "/rkl-rpl?tab=open", label: "Menunggu Pemeriksaan", icon: FolderKanban, rklTab: "open", badge: rklCounts?.open },
-              { href: "/rkl-rpl?tab=ketua", label: "Menunggu Ketua", icon: FolderKanban, rklTab: "ketua", badge: rklCounts?.ketua },
-              { href: "/rkl-rpl?tab=returned", label: "Dikembalikan", icon: FolderKanban, rklTab: "returned", badge: rklCounts?.returned },
-              { href: "/rkl-rpl?tab=done", label: "Undangan Sidang", icon: FolderKanban, rklTab: "done", badge: rklCounts?.done },
-            ]
+            { href: "/rkl-rpl", label: "Pengajuan Saya", icon: FolderKanban, rklTab: "semua", badge: rklCounts?.semua },
+            { href: "/rkl-rpl?tab=open", label: "Menunggu Pemeriksaan", icon: FolderKanban, rklTab: "open", badge: rklCounts?.open },
+            { href: "/rkl-rpl?tab=ketua", label: "Menunggu Ketua", icon: FolderKanban, rklTab: "ketua", badge: rklCounts?.ketua },
+            { href: "/rkl-rpl?tab=returned", label: "Dikembalikan", icon: FolderKanban, rklTab: "returned", badge: rklCounts?.returned },
+            { href: "/rkl-rpl?tab=done", label: "Undangan Sidang", icon: FolderKanban, rklTab: "done", badge: rklCounts?.done },
+          ]
           : [
-              { href: "/rkl-rpl", label: "Semua", icon: FolderKanban, rklTab: "semua", badge: rklCounts?.semua },
-              { href: "/rkl-rpl?tab=open", label: "Menunggu Pemeriksaan", icon: FolderKanban, rklTab: "open", badge: rklCounts?.open },
-              { href: "/rkl-rpl?tab=mine", label: "Tugas Saya", icon: FolderKanban, rklTab: "mine", badge: rklCounts?.mine },
-              { href: "/rkl-rpl?tab=ketua", label: "Menunggu Ketua", icon: FolderKanban, rklTab: "ketua", badge: rklCounts?.ketua },
-              { href: "/rkl-rpl?tab=returned", label: "Dikembalikan", icon: FolderKanban, rklTab: "returned", badge: rklCounts?.returned },
-              { href: "/rkl-rpl?tab=done", label: "Undangan Sidang", icon: FolderKanban, rklTab: "done", badge: rklCounts?.done },
-            ],
+            { href: "/rkl-rpl", label: "Semua", icon: FolderKanban, rklTab: "semua", badge: rklCounts?.semua },
+            { href: "/rkl-rpl?tab=open", label: "Menunggu Pemeriksaan", icon: FolderKanban, rklTab: "open", badge: rklCounts?.open },
+            { href: "/rkl-rpl?tab=mine", label: "Tugas Saya", icon: FolderKanban, rklTab: "mine", badge: rklCounts?.mine },
+            { href: "/rkl-rpl?tab=ketua", label: "Menunggu Ketua", icon: FolderKanban, rklTab: "ketua", badge: rklCounts?.ketua },
+            { href: "/rkl-rpl?tab=returned", label: "Dikembalikan", icon: FolderKanban, rklTab: "returned", badge: rklCounts?.returned },
+            { href: "/rkl-rpl?tab=done", label: "Undangan Sidang", icon: FolderKanban, rklTab: "done", badge: rklCounts?.done },
+          ],
     },
     {
-      title: "Pengaturan & Bantuan",
+      title: "Bantuan",
       items: [
         { href: "/audit-trail", label: "Audit SPI", icon: ShieldCheck },
         { href: "/pengaturan/pengguna", label: "Manajemen Pengguna", icon: Users },
@@ -279,8 +279,8 @@ export function AppShell({
                     const active = item.rklTab
                       ? pathname === "/rkl-rpl" && currentTab === item.rklTab
                       : item.href === "/"
-                      ? pathname === "/"
-                      : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                        ? pathname === "/"
+                        : pathname === item.href || pathname.startsWith(`${item.href}/`);
                     const Icon = item.icon;
                     return (
                       <div key={item.href}>
