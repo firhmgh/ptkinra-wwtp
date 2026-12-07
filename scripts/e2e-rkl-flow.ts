@@ -128,6 +128,13 @@ async function main() {
   const upW2 = await uploadAs(tenantA, "Draft_v2.pdf", pdfBytes("w2"));
   const rep = await api(tenantA, `/api/rkl-rpl/${idW}/action`, { action: "replace_file", object_path: upW2.path, filename: "Draft_v2.pdf" });
   check("Tenant dapat mengganti file sebelum diklaim Reviewer", rep.status === 200);
+  const { data: wDocs } = await sb.from("wwtp_documents").select("version_number, is_active_final").eq("entity_id", idW).order("version_number");
+  check("Versi PDF terbaru aktif & versi lama tetap tersimpan", wDocs?.length === 2 && wDocs[0].is_active_final === false && wDocs[1].is_active_final === true);
+  const { count: logBeforeEdit } = await sb.from("wwtp_audit_logs").select("id", { count: "exact", head: true }).eq("entity_id", idW).like("action_code", "RKL_%");
+  const editT = await api(tenantA, `/api/rkl-rpl/${idW}/action`, { action: "edit_title", project_title: "[UJI E2E] Judul Kegiatan Diperbarui" });
+  const { count: logAfterEdit } = await sb.from("wwtp_audit_logs").select("id", { count: "exact", head: true }).eq("entity_id", idW).like("action_code", "RKL_%");
+  check("Edit judul tersimpan ke DB tanpa menambah kronologi", editT.status === 200 && editT.json?.data?.project_title === "[UJI E2E] Judul Kegiatan Diperbarui" && logBeforeEdit === logAfterEdit);
+  check("Tenant lain tidak bisa mengubah judul", (await api(tenantB, `/api/rkl-rpl/${idW}/action`, { action: "edit_title", project_title: "[UJI E2E] Judul Ilegal Tenant B" })).status === 403);
   const wdr = await api(tenantA, `/api/rkl-rpl/${idW}/action`, { action: "withdraw", note: "Perlu melengkapi berkas dulu." });
   check("Tenant dapat menarik pengajuan sebelum diklaim Reviewer", wdr.status === 200 && ["ditarik", "ditolak"].includes(wdr.json?.data?.status));
 

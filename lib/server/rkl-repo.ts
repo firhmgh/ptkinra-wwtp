@@ -269,7 +269,15 @@ export async function insertDocument(
   filename: string,
   size: number
 ): Promise<string> {
-  const { data, error } = await db()
+  const sb = db();
+  // Tandai versi sebelumnya bukan versi aktif (riwayat tetap tersimpan permanen)
+  await sb
+    .from("wwtp_documents")
+    .update({ is_active_final: false })
+    .eq("entity_type", "rkl_submission")
+    .eq("entity_id", submissionId);
+
+  const { data, error } = await sb
     .from("wwtp_documents")
     .insert({
       entity_type: "rkl_submission",
@@ -277,7 +285,7 @@ export async function insertDocument(
       tenant_id: user.tenant_id,
       doc_category: "dokumen_rkl_rpl",
       version_number: version,
-      is_active_final: false,
+      is_active_final: true,
       original_filename: filename,
       mime_type: "application/pdf",
       original_size_bytes: size,
@@ -288,7 +296,11 @@ export async function insertDocument(
     })
     .select("id")
     .single();
-  if (error) throw new RklError(500, `Gagal menyimpan dokumen: ${error.message}`);
+  if (error) {
+    // Rollback aman: hapus berkas orphan dari storage jika simpan metadata gagal
+    await sb.storage.from(RKL_BUCKET).remove([objectPath]).catch(() => {});
+    throw new RklError(500, `Gagal menyimpan dokumen: ${error.message}`);
+  }
   return data.id as string;
 }
 

@@ -89,7 +89,33 @@ export async function POST(request: Request, { params }: { params: { id: string 
       if (error) throw new RklError(500, `Gagal menyimpan catatan: ${error.message}`);
     };
 
-    if (action === "withdraw") {
+    if (action === "edit_title") {
+      const isOwnerEditable =
+        session.role === "tenant" &&
+        session.tenant_id === sub.tenant_id &&
+        ((sub.status === "menunggu_reviewer" && !sub.locked_by_user_id) || sub.status === "perlu_perbaikan");
+      const isAdminEditable =
+        session.role === "superadmin_it" ||
+        session.role === "ketua_tim" ||
+        (canReview(session) && sub.locked_by_user_id === session.id);
+
+      if (!isOwnerEditable && !isAdminEditable) {
+        throw new RklError(403, "Anda tidak memiliki izin untuk mengubah judul kegiatan pada tahap ini.");
+      }
+      if (["disetujui", "selesai", "ditarik", "ditolak"].includes(sub.status) && session.role !== "superadmin_it") {
+        throw new RklError(409, "Judul kegiatan tidak dapat diubah setelah proses selesai atau ditarik.");
+      }
+      const nextTitle = String(body.project_title || "").trim();
+      if (nextTitle.length < 8) {
+        throw new RklError(400, "Judul kegiatan minimal 8 karakter.");
+      }
+      const { error: updErr } = await sb
+        .from("wwtp_rkl_submissions")
+        .update({ project_title: nextTitle, updated_at: now })
+        .eq("id", sub.id);
+      if (updErr) throw new RklError(500, `Gagal memperbarui judul: ${updErr.message}`);
+      // Perubahan judul biasa tidak menambah entri kronologi proses.
+    } else if (action === "withdraw") {
       if (session.role !== "tenant" || session.tenant_id !== sub.tenant_id) {
         throw new RklError(403, "Hanya Tenant pemilik pengajuan yang dapat menarik pengajuan.");
       }

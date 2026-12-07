@@ -16,6 +16,7 @@ import {
   RefreshCw,
   Ban,
   ExternalLink,
+  Pencil,
 } from "lucide-react";
 import type { SessionUser } from "@/lib/types";
 import { tanggalWib, ROLE_LABELS } from "@/lib/format";
@@ -92,6 +93,8 @@ export function RklDetailClient({ user, sub, docs, events, canReview, canApprove
   const [confirmStep, setConfirmStep] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [reuploadFile, setReuploadFile] = useState<File | null>(null);
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState(sub.project_title);
 
   const st = rklStatusMeta(sub.status);
   const latestDoc = docs[docs.length - 1] || null;
@@ -103,6 +106,10 @@ export function RklDetailClient({ user, sub, docs, events, canReview, canApprove
   const canReviewerDecide = canReview && isLocker && (sub.status === "sedang_diperiksa" || sub.status === "revisi_dikirim");
   const canKetuaDecide = canApproveKetua && sub.status === "menunggu_ketua_tim";
   const canReupload = isOwnerTenant && sub.status === "perlu_perbaikan";
+  const canEditTitle =
+    (isOwnerTenant && (canTenantWithdrawOrReplace || sub.status === "perlu_perbaikan")) ||
+    ((user.role === "superadmin_it" || user.role === "ketua_tim" || (canReview && isLocker)) &&
+      (!["disetujui", "selesai", "ditarik", "ditolak"].includes(sub.status) || user.role === "superadmin_it"));
 
   const lastReturn = [...events].reverse().find((e) => e.action_code === "RKL_RETURN" || e.action_code === "RKL_KETUA_RETURN");
 
@@ -207,8 +214,63 @@ export function RklDetailClient({ user, sub, docs, events, canReview, canApprove
     <div className="space-y-5">
       {/* Header Ringkas (Satu Hierarki Jelas, Tanpa Pengulangan) */}
       <div className="card flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-ink leading-snug">{sub.project_title}</h2>
+        <div className="flex-1 min-w-[240px]">
+          {editingTitle ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (titleDraft.trim().length < 8) {
+                  setFeedback({ type: "err", msg: "Judul kegiatan minimal 8 karakter." });
+                  return;
+                }
+                runAction("edit_title", { project_title: titleDraft.trim() }).then(() =>
+                  setEditingTitle(false)
+                );
+              }}
+              className="flex flex-wrap items-center gap-2"
+            >
+              <input
+                type="text"
+                value={titleDraft}
+                onChange={(e) => setTitleDraft(e.target.value)}
+                minLength={8}
+                required
+                className="input text-sm font-semibold flex-1 min-w-[220px]"
+                autoFocus
+              />
+              <button type="submit" disabled={busy} className="btn btn-primary btn-sm">
+                Simpan
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setTitleDraft(sub.project_title);
+                  setEditingTitle(false);
+                }}
+                className="btn btn-secondary btn-sm"
+              >
+                Batal
+              </button>
+            </form>
+          ) : (
+            <div className="flex items-center gap-2">
+              <h2 className="text-xl font-bold text-ink leading-snug">{sub.project_title}</h2>
+              {canEditTitle && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTitleDraft(sub.project_title);
+                    setEditingTitle(true);
+                  }}
+                  title="Ubah Judul Kegiatan"
+                  className="icon-btn shrink-0"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          )}
           <p className="text-xs text-muted mt-1">
             <span className="font-mono font-semibold text-brand">{sub.register_number}</span>
             <span className="mx-1.5">·</span>
