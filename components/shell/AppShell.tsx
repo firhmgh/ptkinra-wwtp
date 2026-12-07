@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -53,6 +53,26 @@ export function AppShell({
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [idleWarning, setIdleWarning] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!profileOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
+        setProfileOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setProfileOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [profileOpen]);
   const [rklCounts, setRklCounts] = useState<{
     semua: number;
     open: number;
@@ -166,7 +186,6 @@ export function AppShell({
         { href: "/audit-trail", label: "Audit SPI", icon: ShieldCheck },
         { href: "/pengaturan/pengguna", label: "Manajemen Pengguna", icon: Users },
         { href: "/panduan", label: "Panduan Pengguna", icon: BookOpen },
-        { href: "/ubah-sandi", label: "Ubah Kata Sandi", icon: KeyRound },
       ],
     },
   ];
@@ -337,31 +356,71 @@ export function AppShell({
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <div className="hidden md:flex items-center gap-2.5 pl-2 ml-1 border-l border-[var(--line)]">
-              <div className="w-9 h-9 rounded-full bg-tosca text-white font-bold text-xs flex items-center justify-center shrink-0">
-                {user.full_name
-                  .split(" ")
-                  .slice(0, 2)
-                  .map((w) => w[0])
-                  .join("")
-                  .toUpperCase()}
-              </div>
-              <div className="leading-tight max-w-[190px]">
-                <div className="text-xs font-bold text-ink truncate">{user.full_name}</div>
-                <div className="text-[11px] text-muted truncate">
-                  {ROLE_LABELS[user.role]} · {user.nik_sap || user.email}
+            <div ref={profileRef} className="relative pl-2 ml-1 border-l border-[var(--line)]">
+              <button
+                type="button"
+                onClick={() => setProfileOpen((v) => !v)}
+                aria-expanded={profileOpen}
+                aria-haspopup="menu"
+                aria-label="Menu profil pengguna"
+                className="flex items-center gap-2.5 rounded-[10px] px-1.5 py-1 hover:bg-surface-2 transition-colors text-left"
+              >
+                <div className="w-9 h-9 rounded-full bg-tosca text-white font-bold text-xs flex items-center justify-center shrink-0">
+                  {user.full_name
+                    .split(" ")
+                    .slice(0, 2)
+                    .map((w) => w[0])
+                    .join("")
+                    .toUpperCase()}
                 </div>
-              </div>
+                <div className="hidden md:block leading-tight max-w-[190px]">
+                  <div className="text-xs font-bold text-ink truncate">{user.full_name}</div>
+                  <div className="text-[11px] text-muted truncate">
+                    {ROLE_LABELS[user.role]} · {user.nik_sap || user.email}
+                  </div>
+                </div>
+              </button>
+
+              {profileOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-2 w-64 rounded-[12px] bg-surface border border-[var(--line)] shadow-xl py-2 z-50"
+                >
+                  <div className="px-3.5 py-2 border-b border-[var(--line)]">
+                    <div className="text-xs font-bold text-ink truncate">{user.full_name}</div>
+                    <div className="text-[11px] text-muted truncate mt-0.5">
+                      {ROLE_LABELS[user.role]}
+                    </div>
+                    <div className="font-mono text-[10.5px] text-muted truncate mt-0.5">
+                      {user.nik_sap || user.email}
+                    </div>
+                  </div>
+                  <div className="py-1 px-1.5 space-y-0.5">
+                    <Link
+                      href="/ubah-sandi"
+                      role="menuitem"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 px-2.5 py-2 rounded-[8px] text-xs font-semibold text-ink-2 hover:bg-surface-2 hover:text-ink transition-colors"
+                    >
+                      <KeyRound className="w-4 h-4 text-brand shrink-0" />
+                      <span>Ubah Kata Sandi</span>
+                    </Link>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileOpen(false);
+                        handleLogout();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[8px] text-xs font-semibold text-[var(--txt-bad)] hover:bg-surface-2 transition-colors text-left"
+                    >
+                      <LogOut className="w-4 h-4 shrink-0" />
+                      <span>Keluar dari Sistem</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="icon-btn"
-              title="Keluar dari sistem"
-              aria-label="Keluar"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
           </div>
         </header>
 
