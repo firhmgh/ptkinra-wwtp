@@ -22,6 +22,7 @@ import type { SessionUser } from "@/lib/types";
 import { tanggalWib, ROLE_LABELS } from "@/lib/format";
 import { RKL_EVENT_LABEL, rklStatusMeta, formatBytes, RKL_MAX_BYTES } from "@/lib/rkl-ui";
 import { Chip } from "@/components/kinra/Chip";
+import { KinraToast } from "@/components/kinra/KinraToast";
 import { uploadRklPdf } from "@/components/rkl/uploadRklPdf";
 
 export interface DetailSub {
@@ -309,17 +310,11 @@ export function RklDetailClient({ user, sub, docs, events, canReview, canApprove
         </div>
       </div>
 
-      {feedback && (
-        <div
-          className="card py-3 px-4 text-xs font-semibold"
-          style={{
-            borderColor: feedback.type === "ok" ? "var(--good)" : "var(--crit)",
-            color: feedback.type === "ok" ? "var(--txt-good)" : "var(--txt-bad)",
-          }}
-        >
-          {feedback.msg}
-        </div>
-      )}
+      <KinraToast
+        message={feedback?.msg ?? null}
+        type={feedback?.type ?? "ok"}
+        onClose={() => setFeedback(null)}
+      />
 
       {/* Info kelanjutan setelah Ketua Tim menyetujui */}
       {isApproved && (

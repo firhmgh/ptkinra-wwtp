@@ -8,6 +8,7 @@ import type { SessionUser } from "@/lib/types";
 import { tanggalWib } from "@/lib/format";
 import { RKL_SIMPLE_STATUS, RKL_TABS, rklStatusMeta, formatBytes, RKL_MAX_BYTES } from "@/lib/rkl-ui";
 import { Chip } from "@/components/kinra/Chip";
+import { KinraToast } from "@/components/kinra/KinraToast";
 import { KinraDataTable, type DataColumn } from "@/components/kinra/KinraDataTable";
 import { KinraFilterBar, type FilterFieldConfig } from "@/components/kinra/KinraFilterBar";
 import { uploadRklPdf } from "@/components/rkl/uploadRklPdf";
@@ -223,14 +224,7 @@ export function RklListClient({ user, initialData, initialTab = "semua", canRevi
 
   return (
     <div className="space-y-4">
-      {toast && (
-        <div className="card py-3 px-4 border-brand text-xs font-semibold text-ink flex justify-between items-center">
-          <span>{toast}</span>
-          <button type="button" onClick={() => setToast(null)} className="text-muted hover:text-ink">
-            Tutup
-          </button>
-        </div>
-      )}
+      <KinraToast message={toast} type="ok" onClose={() => setToast(null)} />
 
       {isTenant && (
         <div className="flex justify-end">
