@@ -5,7 +5,10 @@ export const RKL_SIMPLE_STATUS: Record<string, { label: string; tone: ChipTone }
   sedang_diperiksa: { label: "Sedang Diperiksa", tone: "brand" },
   perlu_perbaikan: { label: "Dikembalikan", tone: "serious" },
   revisi_dikirim: { label: "Diunggah Ulang · Menunggu Pemeriksaan", tone: "info" },
-  disetujui: { label: "Diterima", tone: "good" },
+  menunggu_ketua_tim: { label: "Menunggu Persetujuan Ketua Tim", tone: "warn" },
+  disetujui: { label: "Menunggu Undangan Sidang", tone: "good" },
+  ditarik: { label: "Ditarik Tenant", tone: "crit" },
+  ditolak: { label: "Ditarik / Dibatalkan", tone: "crit" },
 };
 
 export function rklStatusMeta(status: string) {
@@ -14,18 +17,24 @@ export function rklStatusMeta(status: string) {
 
 export const RKL_EVENT_LABEL: Record<string, string> = {
   RKL_UPLOAD: "Dokumen diunggah",
-  RKL_CLAIM: "Pemeriksaan dimulai",
-  RKL_ACCEPT: "Keputusan: Diterima",
-  RKL_RETURN: "Keputusan: Dikembalikan",
-  RKL_REUPLOAD: "Dokumen diunggah ulang",
+  RKL_REPLACE_FILE: "Dokumen diganti sebelum pemeriksaan",
+  RKL_WITHDRAW: "Pengajuan ditarik oleh Tenant",
+  RKL_CLAIM: "Pemeriksaan dimulai oleh Reviewer",
+  RKL_REVIEWER_ACCEPT: "Reviewer: Diterima → Diteruskan ke Ketua Tim",
+  RKL_ACCEPT: "Reviewer: Diterima → Diteruskan ke Ketua Tim",
+  RKL_RETURN: "Reviewer: Dikembalikan ke Tenant",
+  RKL_REUPLOAD: "Dokumen perbaikan diunggah ulang",
+  RKL_KETUA_APPROVE: "Ketua Tim: Disetujui → Menunggu Undangan Sidang",
+  RKL_KETUA_RETURN: "Ketua Tim: Dikembalikan untuk Tindak Lanjut",
 };
 
 /** Tab sidebar / filter daftar. */
 export const RKL_TABS = {
   semua: (_s: string) => true,
   open: (s: string) => s === "menunggu_reviewer" || s === "revisi_dikirim",
+  ketua: (s: string) => s === "menunggu_ketua_tim",
   returned: (s: string) => s === "perlu_perbaikan",
-  done: (s: string) => s === "disetujui",
+  done: (s: string) => s === "disetujui" || s === "selesai",
 } as const;
 
 export const RKL_MAX_BYTES = 50 * 1024 * 1024;

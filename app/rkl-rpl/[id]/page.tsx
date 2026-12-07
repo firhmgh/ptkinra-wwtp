@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
-import { RklError, canReview, getSubmission, listDocuments, listTimeline } from "@/lib/server/rkl-repo";
+import { RklError, canApproveAsKetua, canReview, getSubmission, listDocuments, listTimeline } from "@/lib/server/rkl-repo";
 import { AppShell } from "@/components/shell/AppShell";
 import { RklDetailClient } from "@/components/rkl/RklDetailClient";
 
@@ -21,7 +21,14 @@ export default async function RklDetailPage({ params }: { params: { id: string }
 
   return (
     <AppShell user={session} eyebrow={`Detail RKL-RPL · ${sub.register_number}`}>
-      <RklDetailClient user={session} sub={sub} docs={docs} events={events} canReview={canReview(session)} />
+      <RklDetailClient
+        user={session}
+        sub={sub}
+        docs={docs}
+        events={events}
+        canReview={canReview(session)}
+        canApproveKetua={canApproveAsKetua(session, sub.locked_by_user_id)}
+      />
     </AppShell>
   );
 }

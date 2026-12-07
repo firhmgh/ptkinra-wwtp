@@ -51,6 +51,8 @@ export interface RklEvent {
   note: string | null;
   filename: string | null;
   version: number | null;
+  status_before: string | null;
+  status_after: string | null;
 }
 
 export class RklError extends Error {
@@ -67,6 +69,19 @@ export function db(): SupabaseClient {
 
 export function canReview(user: SessionUser): boolean {
   return user.role !== "tenant" && hasPermission(user, "rkl:verify_admin");
+}
+
+/** Hanya Ketua Tim (atau superadmin_it / override resmi) yang boleh menyetujui tahap akhir, dengan SoD ketat. */
+export function canApproveAsKetua(
+  user: SessionUser,
+  lockedByUserId: string | null
+): boolean {
+  if (user.role === "tenant" || user.role === "reviewer" || user.role === "kasubag_ipal") {
+    if (!user.permission_overrides?.["rkl:approve_ketua"]) return false;
+  }
+  if (!hasPermission(user, "rkl:approve_ketua")) return false;
+  if (lockedByUserId && lockedByUserId === user.id) return false;
+  return true;
 }
 
 const SELECT_SUB =
@@ -179,6 +194,8 @@ export async function listTimeline(submissionId: string): Promise<RklEvent[]> {
       note: typeof a.note === "string" ? a.note : null,
       filename: typeof a.filename === "string" ? a.filename : null,
       version: typeof a.version === "number" ? a.version : null,
+      status_before: typeof a.status_before === "string" ? a.status_before : null,
+      status_after: typeof a.status_after === "string" ? a.status_after : (typeof a.status === "string" ? a.status : null),
     };
   });
 }

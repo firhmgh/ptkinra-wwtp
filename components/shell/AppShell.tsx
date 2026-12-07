@@ -57,6 +57,7 @@ export function AppShell({
     semua: number;
     open: number;
     mine: number;
+    ketua: number;
     returned: number;
     done: number;
   } | null>(null);
@@ -74,9 +75,10 @@ export function AppShell({
         setRklCounts({
           semua: rows.length,
           open: rows.filter((r) => r.status === "menunggu_reviewer" || r.status === "revisi_dikirim").length,
-          mine: rows.filter((r) => r.locked_by_user_id === user.id && r.status !== "disetujui").length,
+          mine: rows.filter((r) => r.locked_by_user_id === user.id && !["disetujui", "selesai"].includes(r.status)).length,
+          ketua: rows.filter((r) => r.status === "menunggu_ketua_tim").length,
           returned: rows.filter((r) => r.status === "perlu_perbaikan").length,
-          done: rows.filter((r) => r.status === "disetujui").length,
+          done: rows.filter((r) => r.status === "disetujui" || r.status === "selesai").length,
         });
       })
       .catch(() => { });
@@ -145,15 +147,17 @@ export function AppShell({
           ? [
               { href: "/rkl-rpl", label: "Pengajuan Saya", icon: FolderKanban, rklTab: "semua", badge: rklCounts?.semua },
               { href: "/rkl-rpl?tab=open", label: "Menunggu Pemeriksaan", icon: FolderKanban, rklTab: "open", badge: rklCounts?.open },
+              { href: "/rkl-rpl?tab=ketua", label: "Menunggu Ketua", icon: FolderKanban, rklTab: "ketua", badge: rklCounts?.ketua },
               { href: "/rkl-rpl?tab=returned", label: "Dikembalikan", icon: FolderKanban, rklTab: "returned", badge: rklCounts?.returned },
-              { href: "/rkl-rpl?tab=done", label: "Diterima", icon: FolderKanban, rklTab: "done", badge: rklCounts?.done },
+              { href: "/rkl-rpl?tab=done", label: "Undangan Sidang", icon: FolderKanban, rklTab: "done", badge: rklCounts?.done },
             ]
           : [
               { href: "/rkl-rpl", label: "Semua", icon: FolderKanban, rklTab: "semua", badge: rklCounts?.semua },
               { href: "/rkl-rpl?tab=open", label: "Menunggu Pemeriksaan", icon: FolderKanban, rklTab: "open", badge: rklCounts?.open },
               { href: "/rkl-rpl?tab=mine", label: "Tugas Saya", icon: FolderKanban, rklTab: "mine", badge: rklCounts?.mine },
+              { href: "/rkl-rpl?tab=ketua", label: "Menunggu Ketua", icon: FolderKanban, rklTab: "ketua", badge: rklCounts?.ketua },
               { href: "/rkl-rpl?tab=returned", label: "Dikembalikan", icon: FolderKanban, rklTab: "returned", badge: rklCounts?.returned },
-              { href: "/rkl-rpl?tab=done", label: "Diterima", icon: FolderKanban, rklTab: "done", badge: rklCounts?.done },
+              { href: "/rkl-rpl?tab=done", label: "Undangan Sidang", icon: FolderKanban, rklTab: "done", badge: rklCounts?.done },
             ],
     },
     {

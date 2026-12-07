@@ -64,6 +64,8 @@ async function main() {
   const tenantB = await cookieFor("env@basic-sumatera.example");
   const reviewer1 = await cookieFor("22000037");
   const reviewer2 = await cookieFor("22000019");
+  const kasubag = await cookieFor("22000016");
+  const ketua = await cookieFor("22000015");
 
   // --- Negatif: validasi upload
   check("Tolak MIME non-PDF", (await api(tenantA, "/api/rkl-rpl/upload-url", { filename: "x.docx", size: 100, mime: "application/msword" })).status === 400);
@@ -108,15 +110,31 @@ async function main() {
   check("Tenant mengunggah ulang", re.status === 200 && re.json?.data?.status === "revisi_dikirim", re.json?.message);
   check("Berkas tetap terkunci ke reviewer yang sama", re.json?.data?.locked_by_name === "Arie Satrya Yus");
 
-  // --- 5. Diterima
-  const acc = await api(reviewer1, `/api/rkl-rpl/${id}/action`, { action: "accept", note: "Dokumen sudah sesuai." });
-  check("Reviewer menerima dokumen", acc.status === 200 && acc.json?.data?.status === "disetujui", acc.json?.message);
-  check("Keputusan tidak bisa diulang setelah diterima", (await api(reviewer1, `/api/rkl-rpl/${id}/action`, { action: "return", note: "Coba ubah keputusan setelah diterima." })).status >= 400);
+  // --- 5. Reviewer Diterima → WAJIB masuk antrean Ketua Tim (menunggu_ketua_tim), bukan langsung selesai
+  const acc = await api(reviewer1, `/api/rkl-rpl/${id}/action`, { action: "accept", note: "Dokumen sudah sesuai dan diteruskan ke Ketua Tim." });
+  check("Reviewer menerima dokumen → masuk antrean Ketua Tim", acc.status === 200 && acc.json?.data?.status === "menunggu_ketua_tim", acc.json?.message);
+  check("Reviewer tidak bisa menyetujui sebagai Ketua (SoD)", (await api(reviewer1, `/api/rkl-rpl/${id}/action`, { action: "ketua_approve" })).status === 403);
+  check("Kasubag tidak otomatis berwenang menyetujui sebagai Ketua", (await api(kasubag, `/api/rkl-rpl/${id}/action`, { action: "ketua_approve" })).status === 403);
+
+  // --- 6. Ketua Tim menyetujui → Menunggu Undangan Sidang (disetujui)
+  const kAcc = await api(ketua, `/api/rkl-rpl/${id}/action`, { action: "ketua_approve", note: "Disetujui Ketua Tim untuk lanjut ke Undangan Sidang." });
+  check("Ketua Tim menyetujui → Menunggu Undangan Sidang", kAcc.status === 200 && kAcc.json?.data?.status === "disetujui", kAcc.json?.message);
+  check("Keputusan tidak bisa diulang setelah disetujui Ketua", (await api(ketua, `/api/rkl-rpl/${id}/action`, { action: "ketua_return", note: "Coba ubah keputusan setelah disetujui." })).status >= 400);
+
+  // --- 7. Uji Tenant ganti file & tarik pengajuan sebelum diklaim
+  const upW1 = await uploadAs(tenantA, "Draft_v1.pdf", pdfBytes("w1"));
+  const subW = await api(tenantA, "/api/rkl-rpl", { project_title: "[UJI E2E] Pengajuan untuk Ditarik", submission_type: "baru", object_path: upW1.path, filename: "Draft_v1.pdf" });
+  const idW = subW.json?.data?.id as string;
+  const upW2 = await uploadAs(tenantA, "Draft_v2.pdf", pdfBytes("w2"));
+  const rep = await api(tenantA, `/api/rkl-rpl/${idW}/action`, { action: "replace_file", object_path: upW2.path, filename: "Draft_v2.pdf" });
+  check("Tenant dapat mengganti file sebelum diklaim Reviewer", rep.status === 200);
+  const wdr = await api(tenantA, `/api/rkl-rpl/${idW}/action`, { action: "withdraw", note: "Perlu melengkapi berkas dulu." });
+  check("Tenant dapat menarik pengajuan sebelum diklaim Reviewer", wdr.status === 200 && ["ditarik", "ditolak"].includes(wdr.json?.data?.status));
 
   // --- Kronologi & dokumen
   const { data: logs } = await sb.from("wwtp_audit_logs").select("action_code, actor_name, occurred_at").eq("entity_id", id).like("action_code", "RKL_%").order("occurred_at");
   const seq = (logs || []).map((l) => l.action_code).join(">");
-  check("Kronologi lengkap & berurutan", seq === "RKL_UPLOAD>RKL_CLAIM>RKL_RETURN>RKL_REUPLOAD>RKL_ACCEPT", seq);
+  check("Kronologi lengkap & berurutan (2 tingkat)", seq === "RKL_UPLOAD>RKL_CLAIM>RKL_RETURN>RKL_REUPLOAD>RKL_REVIEWER_ACCEPT>RKL_KETUA_APPROVE", seq);
   const { data: docs } = await sb.from("wwtp_documents").select("id, version_number").eq("entity_id", id).order("version_number");
   check("Dua versi dokumen tersimpan", docs?.length === 2 && docs[1].version_number === 2);
 
@@ -126,7 +144,7 @@ async function main() {
 
   const page = await fetch(`${BASE}/rkl-rpl/${id}`, { headers: { cookie: tenantA } });
   const html = await page.text();
-  check("Halaman detail menampilkan kronologi", page.status === 200 && html.includes("Kronologi Proses") && html.includes("Keputusan: Dikembalikan"));
+  check("Halaman detail menampilkan kronologi", page.status === 200 && html.includes("Kronologi Proses") && html.includes("Reviewer: Dikembalikan ke Tenant"));
   for (const p of ["/surat-resmi", "/laporan-semester"]) {
     const r = await fetch(BASE + p, { headers: { cookie: tenantA }, redirect: "manual" });
     check(`Rute ${p} tidak tersedia`, r.status === 404 || r.status === 307, String(r.status));
