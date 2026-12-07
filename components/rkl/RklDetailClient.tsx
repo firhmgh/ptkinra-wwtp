@@ -108,9 +108,7 @@ export function RklDetailClient({ user, sub, docs, events, canReview, canApprove
   const canKetuaDecide = canApproveKetua && sub.status === "menunggu_ketua_tim";
   const canReupload = isOwnerTenant && sub.status === "perlu_perbaikan";
   const canEditTitle =
-    (isOwnerTenant && (canTenantWithdrawOrReplace || sub.status === "perlu_perbaikan")) ||
-    ((user.role === "superadmin_it" || user.role === "ketua_tim" || (canReview && isLocker)) &&
-      (!["disetujui", "selesai", "ditarik", "ditolak"].includes(sub.status) || user.role === "superadmin_it"));
+    isOwnerTenant && (canTenantWithdrawOrReplace || sub.status === "perlu_perbaikan");
 
   const lastReturn = [...events].reverse().find((e) => e.action_code === "RKL_RETURN" || e.action_code === "RKL_KETUA_RETURN");
 

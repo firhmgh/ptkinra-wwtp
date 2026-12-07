@@ -96,6 +96,9 @@ async function main() {
   // --- 2. Reviewer periksa (klaim atomik)
   const claim1 = await api(reviewer1, `/api/rkl-rpl/${id}/action`, { action: "claim" });
   check("Reviewer 1 mengambil berkas", claim1.status === 200 && claim1.json?.data?.status === "sedang_diperiksa", claim1.json?.message);
+  check("Tenant tidak bisa edit judul setelah diklaim Reviewer", (await api(tenantA, `/api/rkl-rpl/${id}/action`, { action: "edit_title", project_title: "[UJI E2E] Coba Ubah Saat Diperiksa" })).status === 409);
+  check("Reviewer tidak bisa edit judul", (await api(reviewer1, `/api/rkl-rpl/${id}/action`, { action: "edit_title", project_title: "[UJI E2E] Coba Ubah Oleh Reviewer" })).status === 403);
+  check("Ketua Tim tidak bisa edit judul", (await api(ketua, `/api/rkl-rpl/${id}/action`, { action: "edit_title", project_title: "[UJI E2E] Coba Ubah Oleh Ketua" })).status === 403);
   check("Reviewer 2 tidak bisa mengambil berkas yang sama", (await api(reviewer2, `/api/rkl-rpl/${id}/action`, { action: "claim" })).status >= 403);
   check("Reviewer 2 tidak bisa memberi keputusan", (await api(reviewer2, `/api/rkl-rpl/${id}/action`, { action: "accept" })).status === 403);
 
