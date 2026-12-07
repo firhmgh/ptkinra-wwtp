@@ -15,6 +15,7 @@ import {
   AlertTriangle,
   RefreshCw,
   Ban,
+  ExternalLink,
 } from "lucide-react";
 import type { SessionUser } from "@/lib/types";
 import { tanggalWib, ROLE_LABELS } from "@/lib/format";
@@ -204,15 +205,11 @@ export function RklDetailClient({ user, sub, docs, events, canReview, canApprove
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="card flex flex-wrap items-start justify-between gap-4">
+      {/* Header Ringkas (Tanpa Pengulangan Informasi Kronologi) */}
+      <div className="card flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="eyebrow">{sub.register_number} · {sub.tenant_code}</div>
           <h2 className="text-xl font-bold text-ink mt-1">{sub.project_title}</h2>
-          <p className="text-xs text-muted mt-1">
-            Tenant: <strong className="text-ink">{sub.tenant_name}</strong> · Diajukan: {tanggalWib(sub.submitted_at, true)} ·
-            Reviewer: <strong className="text-ink">{sub.locked_by_name || "Belum diperiksa"}</strong>
-          </p>
         </div>
         <Chip tone={st.tone} label={st.label} />
       </div>
@@ -276,6 +273,49 @@ export function RklDetailClient({ user, sub, docs, events, canReview, canApprove
           <p className="text-[11px] text-muted">
             {lastReturn.actor_name} · {tanggalWib(lastReturn.occurred_at, true)}
           </p>
+        </div>
+      )}
+
+      {/* Pratinjau Dokumen PDF Langsung (Versi Terbaru yang Diperiksa) */}
+      {latestDoc && (
+        <div className="card space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[var(--line)]">
+            <div className="min-w-0">
+              <div className="eyebrow">Dokumen RKL-RPL · Versi {latestDoc.version_number}</div>
+              <h3 className="text-sm font-bold text-ink mt-0.5 truncate">{latestDoc.original_filename}</h3>
+              <p className="text-xs text-muted mt-0.5">
+                {sub.tenant_name} · {formatBytes(latestDoc.original_size_bytes)} · Diunggah {tanggalWib(latestDoc.created_at, true)}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <a
+                href={`/api/rkl-rpl/${sub.id}/documents/${latestDoc.id}?mode=inline`}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-secondary btn-sm"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Buka Tab Baru</span>
+              </a>
+              <a
+                href={`/api/rkl-rpl/${sub.id}/documents/${latestDoc.id}`}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-primary btn-sm"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Unduh PDF</span>
+              </a>
+            </div>
+          </div>
+
+          <div className="rounded-[12px] overflow-hidden border border-[var(--line)] bg-surface-2">
+            <iframe
+              src={`/api/rkl-rpl/${sub.id}/documents/${latestDoc.id}?mode=inline`}
+              title={`Pratinjau ${latestDoc.original_filename}`}
+              className="w-full h-[540px] bg-white"
+            />
+          </div>
         </div>
       )}
 
