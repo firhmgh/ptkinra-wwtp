@@ -4,7 +4,10 @@ import { createClient } from "@supabase/supabase-js";
 import { RKL_MAX_BYTES } from "@/lib/rkl-ui";
 
 /** Validasi di browser (PDF, ≤ 50 MB) lalu unggah langsung ke bucket privat via signed upload URL dari server. */
-export async function uploadRklPdf(file: File): Promise<{ path: string; filename: string }> {
+export async function uploadRklPdf(
+  file: File,
+  purpose: "rkl_submission" | "sidang_invitation" = "rkl_submission"
+): Promise<{ path: string; filename: string }> {
   if (file.type !== "application/pdf" || !file.name.toLowerCase().endsWith(".pdf")) {
     throw new Error("Berkas harus berformat PDF.");
   }
@@ -19,7 +22,7 @@ export async function uploadRklPdf(file: File): Promise<{ path: string; filename
   const res = await fetch("/api/rkl-rpl/upload-url", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ filename: file.name, size: file.size, mime: file.type }),
+    body: JSON.stringify({ filename: file.name, size: file.size, mime: file.type, purpose }),
   });
   const json = await res.json();
   if (!res.ok || !json.status) throw new Error(json.message || "Gagal menyiapkan unggahan.");

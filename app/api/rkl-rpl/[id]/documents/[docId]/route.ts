@@ -17,7 +17,7 @@ export async function GET(req: Request, { params }: { params: { id: string; docI
       .from("wwtp_documents")
       .select("supabase_object_path, original_filename, mime_type")
       .eq("id", params.docId)
-      .eq("entity_type", "rkl_submission")
+      .in("entity_type", ["rkl_submission", "official_letter"])
       .eq("entity_id", sub.id)
       .maybeSingle();
     if (error) throw new RklError(500, error.message);

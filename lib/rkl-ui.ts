@@ -6,12 +6,24 @@ export const RKL_SIMPLE_STATUS: Record<string, { label: string; tone: ChipTone }
   perlu_perbaikan: { label: "Dikembalikan", tone: "serious" },
   revisi_dikirim: { label: "Diunggah Ulang · Menunggu Pemeriksaan", tone: "info" },
   menunggu_ketua_tim: { label: "Menunggu Persetujuan Ketua Tim", tone: "warn" },
-  disetujui: { label: "Menunggu Undangan Sidang", tone: "good" },
+  disetujui: { label: "Menunggu Jadwal Sidang", tone: "warn" },
   ditarik: { label: "Ditarik Tenant", tone: "crit" },
   ditolak: { label: "Ditarik / Dibatalkan", tone: "crit" },
 };
 
-export function rklStatusMeta(status: string) {
+export function rklStatusMeta(
+  status: string,
+  sidang?: { sidang_date?: string | null; sidang_invitation_sent_at?: string | null }
+) {
+  if (status === "disetujui") {
+    if (sidang?.sidang_invitation_sent_at) {
+      return { label: "Undangan Sidang Terkirim", tone: "good" as ChipTone };
+    }
+    if (sidang?.sidang_date) {
+      return { label: "Sidang Dijadwalkan", tone: "info" as ChipTone };
+    }
+    return { label: "Menunggu Jadwal Sidang", tone: "warn" as ChipTone };
+  }
   return RKL_SIMPLE_STATUS[status] || { label: status, tone: "info" as ChipTone };
 }
 
@@ -24,8 +36,11 @@ export const RKL_EVENT_LABEL: Record<string, string> = {
   RKL_ACCEPT: "Reviewer: Diterima → Diteruskan ke Ketua Tim",
   RKL_RETURN: "Reviewer: Dikembalikan ke Tenant",
   RKL_REUPLOAD: "Dokumen perbaikan diunggah ulang",
-  RKL_KETUA_APPROVE: "Ketua Tim: Disetujui → Menunggu Undangan Sidang",
+  RKL_KETUA_APPROVE: "Ketua Tim: Disetujui → Menunggu Jadwal Sidang",
   RKL_KETUA_RETURN: "Ketua Tim: Dikembalikan untuk Tindak Lanjut",
+  RKL_SIDANG_SCHEDULE: "Jadwal sidang ditetapkan oleh KINRA",
+  RKL_SIDANG_RESCHEDULE: "Jadwal sidang diperbarui oleh KINRA",
+  RKL_SIDANG_INVITATION: "Surat undangan sidang & lampiran diterbitkan",
 };
 
 /** Tab sidebar / filter daftar. */

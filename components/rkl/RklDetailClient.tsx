@@ -24,6 +24,7 @@ import { RKL_EVENT_LABEL, rklStatusMeta, formatBytes, RKL_MAX_BYTES } from "@/li
 import { Chip } from "@/components/kinra/Chip";
 import { KinraToast } from "@/components/kinra/KinraToast";
 import { uploadRklPdf } from "@/components/rkl/uploadRklPdf";
+import { RklSidangPanel } from "@/components/rkl/RklSidangPanel";
 
 export interface DetailSub {
   id: string;
@@ -38,6 +39,17 @@ export interface DetailSub {
   locked_by_user_id: string | null;
   locked_by_name: string | null;
   submitted_at: string;
+  sidang_date?: string | null;
+  sidang_time?: string | null;
+  sidang_location?: string | null;
+  sidang_notes?: string | null;
+  sidang_scheduled_at?: string | null;
+  sidang_scheduled_by_name?: string | null;
+  sidang_invitation_number?: string | null;
+  sidang_invitation_subject?: string | null;
+  sidang_invitation_note?: string | null;
+  sidang_invitation_sent_at?: string | null;
+  sidang_invitation_by_name?: string | null;
 }
 export interface DetailDoc {
   id: string;
@@ -46,6 +58,7 @@ export interface DetailDoc {
   original_size_bytes: number;
   uploaded_by_name: string;
   created_at: string;
+  doc_category?: string;
 }
 export interface DetailEvent {
   id: string;
@@ -64,9 +77,11 @@ interface Props {
   user: SessionUser;
   sub: DetailSub;
   docs: DetailDoc[];
+  invitationDocs?: DetailDoc[];
   events: DetailEvent[];
   canReview: boolean;
   canApproveKetua: boolean;
+  canManageSidang?: boolean;
 }
 
 const EVENT_TONE: Record<string, string> = {
@@ -77,12 +92,24 @@ const EVENT_TONE: Record<string, string> = {
   RKL_REVIEWER_ACCEPT: "bg-brand",
   RKL_ACCEPT: "bg-brand",
   RKL_KETUA_APPROVE: "bg-[var(--good)]",
+  RKL_SIDANG_SCHEDULE: "bg-brand",
+  RKL_SIDANG_RESCHEDULE: "bg-brand",
+  RKL_SIDANG_INVITATION: "bg-[var(--good)]",
   RKL_RETURN: "bg-[var(--crit)]",
   RKL_KETUA_RETURN: "bg-[var(--crit)]",
   RKL_WITHDRAW: "bg-[var(--crit)]",
 };
 
-export function RklDetailClient({ user, sub, docs, events, canReview, canApproveKetua }: Props) {
+export function RklDetailClient({
+  user,
+  sub,
+  docs,
+  invitationDocs = [],
+  events,
+  canReview,
+  canApproveKetua,
+  canManageSidang = false,
+}: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
@@ -97,7 +124,7 @@ export function RklDetailClient({ user, sub, docs, events, canReview, canApprove
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState(sub.project_title);
 
-  const st = rklStatusMeta(sub.status);
+  const st = rklStatusMeta(sub.status, sub);
   const latestDoc = docs[docs.length - 1] || null;
   const isOwnerTenant = user.role === "tenant" && user.tenant_id === sub.tenant_id;
   const isLocker = sub.locked_by_user_id === user.id;
@@ -202,10 +229,16 @@ export function RklDetailClient({ user, sub, docs, events, canReview, canApprove
     },
     {
       no: 4,
-      label: "Menunggu Undangan Sidang",
-      done: isApproved,
-      current: false,
-      sub: isApproved ? "Lanjut Prosedur Sidang" : "Menunggu",
+      label: "Jadwal & Undangan Sidang",
+      done: Boolean(sub.sidang_invitation_sent_at),
+      current: isApproved && !sub.sidang_invitation_sent_at,
+      sub: sub.sidang_invitation_sent_at
+        ? "Undangan Terkirim"
+        : sub.sidang_date
+        ? "Sidang Dijadwalkan"
+        : isApproved
+        ? "Menunggu Jadwal"
+        : "Menunggu",
     },
   ];
 
@@ -314,14 +347,16 @@ export function RklDetailClient({ user, sub, docs, events, canReview, canApprove
         onClose={() => setFeedback(null)}
       />
 
-      {/* Info kelanjutan setelah Ketua Tim menyetujui */}
+      {/* Panel Jadwal & Surat Undangan Sidang setelah Ketua Tim menyetujui */}
       {isApproved && (
-        <div className="card border-[var(--good)] space-y-1">
-          <div className="eyebrow">Status Akhir · Menunggu Undangan Sidang</div>
-          <p className="text-xs text-ink-2 leading-relaxed">
-            Dokumen telah disetujui oleh Ketua Tim Pemeriksa. Proses pengesahan dan penandatanganan resmi dilakukan secara basah di luar sistem sesuai prosedur perusahaan, dilanjutkan dengan penerbitan Undangan Sidang.
-          </p>
-        </div>
+        <RklSidangPanel
+          sub={sub}
+          invitationDocs={invitationDocs}
+          canManageSidang={canManageSidang}
+          busy={busy}
+          onRunAction={runAction}
+          onError={(msg) => setFeedback({ type: "err", msg })}
+        />
       )}
 
       {/* Catatan pengembalian terakhir */}

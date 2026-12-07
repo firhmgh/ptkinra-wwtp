@@ -1,15 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import {
-  Download,
-  Eye,
-  FileSpreadsheet,
-  FileText,
-  Loader2,
-  Printer,
-  X,
-} from "lucide-react";
+import React, { useState } from "react";
+import { Download, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
 import { KinraToast } from "@/components/kinra/KinraToast";
 
 export type ExportFormat = "csv" | "xlsx" | "pdf";
@@ -36,27 +28,9 @@ export function KinraExportActions({
   filterSummary,
   exportFileName,
   getExportMatrix,
-  rowCount,
 }: KinraExportActionsProps) {
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
   const [toast, setToast] = useState<{ msg: string; type: "ok" | "err" } | null>(null);
-
-  const previewData = useMemo(() => {
-    if (!previewOpen) return null;
-    return getExportMatrix();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [previewOpen, rowCount, filterSummary]);
-
-  const metaLine = [
-    sourceLabel,
-    periodLabel,
-    filterSummary ? `Filter: ${filterSummary}` : null,
-    `Total: ${rowCount} baris`,
-    `Dicetak: ${new Date().toLocaleString("id-ID")} WIB`,
-  ]
-    .filter(Boolean)
-    .join(" • ");
 
   const triggerDownload = (blob: Blob, filename: string) => {
     const url = URL.createObjectURL(blob);
@@ -110,7 +84,6 @@ export function KinraExportActions({
         wb.created = new Date();
         const ws = wb.addWorksheet("Laporan");
 
-        // Header informasi laporan
         ws.addRow([title]);
         ws.getRow(1).font = { bold: true, size: 13, color: { argb: "FF0B5D69" } };
         ws.addRow([
@@ -119,7 +92,6 @@ export function KinraExportActions({
         ws.getRow(2).font = { italic: true, size: 9, color: { argb: "FF587073" } };
         ws.addRow([]);
 
-        // Header tabel
         const headerRow = ws.addRow(["No", ...headers]);
         headerRow.font = { bold: true, color: { argb: "FFFFFFFF" } };
         headerRow.eachCell((cell) => {
@@ -137,7 +109,6 @@ export function KinraExportActions({
           };
         });
 
-        // Isi tabel
         rows.forEach((r, idx) => {
           const dataRow = ws.addRow([idx + 1, ...r]);
           dataRow.eachCell((cell) => {
@@ -150,7 +121,6 @@ export function KinraExportActions({
           });
         });
 
-        // Auto-width kolom
         ws.columns.forEach((col, colIdx) => {
           if (colIdx === 0) {
             col.width = 6;
@@ -221,17 +191,6 @@ export function KinraExportActions({
     }
   };
 
-  const handleOpenPreview = () => {
-    if (rowCount === 0) {
-      setToast({
-        msg: "Tidak ada data untuk ditampilkan pada pratinjau ekspor.",
-        type: "err",
-      });
-      return;
-    }
-    setPreviewOpen(true);
-  };
-
   return (
     <>
       <div className="flex flex-wrap items-center gap-1.5 shrink-0 no-print">
@@ -279,154 +238,7 @@ export function KinraExportActions({
           )}
           <span>Ekspor PDF</span>
         </button>
-
-        <button
-          type="button"
-          onClick={handleOpenPreview}
-          disabled={exporting !== null}
-          className="btn btn-primary btn-sm"
-          title="Lihat pratinjau dokumen sebelum mencetak atau mengunduh"
-        >
-          <Eye className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          <span>Pratinjau &amp; Ekspor</span>
-        </button>
       </div>
-
-      {/* Modal Pratinjau & Ekspor Dokumen */}
-      {previewOpen && previewData && (
-        <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-          onClick={() => setPreviewOpen(false)}
-        >
-          <div
-            className="bg-surface border border-[var(--line-2)] rounded-[16px] w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-5 py-4 border-b border-[var(--line)] flex flex-wrap items-center justify-between gap-3 no-print">
-              <div>
-                <div className="eyebrow">Pratinjau Dokumen Sebelum Ekspor</div>
-                <h3 className="text-base font-bold text-ink mt-0.5">{title}</h3>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="btn btn-secondary btn-sm"
-                >
-                  <Printer className="w-4 h-4" />
-                  <span>Cetak</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => executeDownload("csv")}
-                  disabled={exporting !== null}
-                  className="btn btn-secondary btn-sm"
-                >
-                  <FileText className="w-4 h-4" />
-                  <span>Unduh CSV</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => executeDownload("xlsx")}
-                  disabled={exporting !== null}
-                  className="btn btn-secondary btn-sm"
-                >
-                  <FileSpreadsheet className="w-4 h-4" />
-                  <span>Unduh Excel</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => executeDownload("pdf")}
-                  disabled={exporting !== null}
-                  className="btn btn-primary btn-sm"
-                >
-                  {exporting === "pdf" ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Download className="w-4 h-4" />
-                  )}
-                  <span>Unduh PDF</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreviewOpen(false)}
-                  className="icon-btn"
-                  aria-label="Tutup pratinjau"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-5 bg-[var(--page)]">
-              <div className="paper">
-                <div className="flex items-start justify-between gap-4 pb-3 border-b-2 border-[#008187] mb-4">
-                  <div>
-                    <div className="text-sm font-bold text-[#0f2629]">
-                      PT KAWASAN INDUSTRI NUSANTARA
-                    </div>
-                    <div className="text-[11px] font-semibold text-[#008187]">
-                      KEK SEI MANGKEI · DASHBOARD WWTP / IPAL
-                    </div>
-                    <div className="text-sm font-bold text-[#0f2629] mt-1">{title}</div>
-                    <div className="text-[11px] text-[#587073] mt-0.5">{metaLine}</div>
-                  </div>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/brand/kinra-logo.png"
-                    alt="KINRA"
-                    className="w-32 h-auto shrink-0"
-                  />
-                </div>
-
-                <div className="overflow-x-auto">
-                  <table className="w-full border-collapse text-[11.5px] text-[#0f2629]">
-                    <thead>
-                      <tr className="bg-[#008187] text-white">
-                        <th className="p-2 text-left border border-[#006e73]">No</th>
-                        {previewData.headers.map((h) => (
-                          <th
-                            key={h}
-                            className="p-2 text-left border border-[#006e73] whitespace-nowrap"
-                          >
-                            {h}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {previewData.rows.slice(0, 50).map((r, idx) => (
-                        <tr key={idx} className={idx % 2 === 0 ? "bg-white" : "bg-[#f3f7f7]"}>
-                          <td className="p-2 border border-[#cbd5e1] font-mono">{idx + 1}</td>
-                          {r.map((cell, ci) => (
-                            <td key={ci} className="p-2 border border-[#cbd5e1]">
-                              {String(cell)}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  {previewData.rows.length > 50 && (
-                    <p className="text-[11px] text-[#587073] mt-2 italic">
-                      Menampilkan 50 baris pertama pada pratinjau. Seluruh {previewData.rows.length}{" "}
-                      baris akan disertakan saat berkas diunduh.
-                    </p>
-                  )}
-                </div>
-
-                <div className="mt-6 pt-2 border-t border-[#cbd5e1] text-[10px] text-[#4d4d4f] flex flex-wrap justify-between gap-2">
-                  <span>
-                    Head Office: Jl. Kelapa Sawit II No. 1, Sei Mangkei, Kec. Bosar Maligas, Kab.
-                    Simalungun, Sumatera Utara - 21183
-                  </span>
-                  <span>+62 622 96628 · www.seimangkeisez.com</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       <KinraToast
         message={toast?.msg ?? null}

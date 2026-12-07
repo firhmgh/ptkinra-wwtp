@@ -30,6 +30,17 @@ export interface RklRow {
   submitted_at: string;
   updated_at: string;
   completed_at: string | null;
+  sidang_date: string | null;
+  sidang_time: string | null;
+  sidang_location: string | null;
+  sidang_notes: string | null;
+  sidang_scheduled_at: string | null;
+  sidang_scheduled_by_name: string | null;
+  sidang_invitation_number: string | null;
+  sidang_invitation_subject: string | null;
+  sidang_invitation_note: string | null;
+  sidang_invitation_sent_at: string | null;
+  sidang_invitation_by_name: string | null;
 }
 
 export interface RklDocRow {
@@ -40,6 +51,7 @@ export interface RklDocRow {
   uploaded_by_user_id: string;
   uploaded_by_name: string;
   created_at: string;
+  doc_category?: string;
 }
 
 export interface RklEvent {
@@ -84,12 +96,24 @@ export function canApproveAsKetua(
   return true;
 }
 
-const SELECT_SUB =
-  "id, register_number, tenant_id, submission_type, project_title, status, revision_round, locked_by_user_id, submitted_at, updated_at, completed_at, tenant:wwtp_tenants(company_name, tenant_code), locker:wwtp_users!wwtp_rkl_submissions_locked_by_user_id_fkey(full_name)";
+/** Akun KINRA yang berwenang menetapkan/memperbarui jadwal sidang & menerbitkan surat undangan sidang. */
+export function canManageSidang(user: SessionUser): boolean {
+  return ["ketua_tim", "kasubag_ipal", "reviewer", "manajemen", "superadmin_it", "bmrti_it"].includes(
+    user.role
+  );
+}
 
-type RawSub = Omit<RklRow, "tenant_name" | "tenant_code" | "locked_by_name"> & {
+const SELECT_SUB =
+  "id, register_number, tenant_id, submission_type, project_title, status, revision_round, locked_by_user_id, submitted_at, updated_at, completed_at, sidang_date, sidang_time, sidang_location, sidang_notes, sidang_scheduled_at, sidang_invitation_number, sidang_invitation_subject, sidang_invitation_note, sidang_invitation_sent_at, tenant:wwtp_tenants(company_name, tenant_code), locker:wwtp_users!wwtp_rkl_submissions_locked_by_user_id_fkey(full_name), scheduler:wwtp_users!wwtp_rkl_submissions_sidang_scheduled_by_user_id_fkey(full_name), inviter:wwtp_users!wwtp_rkl_submissions_sidang_invitation_by_user_id_fkey(full_name)";
+
+type RawSub = Omit<
+  RklRow,
+  "tenant_name" | "tenant_code" | "locked_by_name" | "sidang_scheduled_by_name" | "sidang_invitation_by_name"
+> & {
   tenant: { company_name: string; tenant_code: string } | { company_name: string; tenant_code: string }[] | null;
   locker: { full_name: string } | { full_name: string }[] | null;
+  scheduler: { full_name: string } | { full_name: string }[] | null;
+  inviter: { full_name: string } | { full_name: string }[] | null;
 };
 
 function one<T>(v: T | T[] | null): T | null {
@@ -100,6 +124,8 @@ function one<T>(v: T | T[] | null): T | null {
 function mapSub(r: RawSub): RklRow {
   const t = one(r.tenant);
   const l = one(r.locker);
+  const sc = one(r.scheduler);
+  const inv = one(r.inviter);
   return {
     id: r.id,
     register_number: r.register_number,
@@ -115,6 +141,17 @@ function mapSub(r: RawSub): RklRow {
     submitted_at: r.submitted_at,
     updated_at: r.updated_at,
     completed_at: r.completed_at,
+    sidang_date: r.sidang_date ?? null,
+    sidang_time: r.sidang_time ?? null,
+    sidang_location: r.sidang_location ?? null,
+    sidang_notes: r.sidang_notes ?? null,
+    sidang_scheduled_at: r.sidang_scheduled_at ?? null,
+    sidang_scheduled_by_name: sc?.full_name ?? null,
+    sidang_invitation_number: r.sidang_invitation_number ?? null,
+    sidang_invitation_subject: r.sidang_invitation_subject ?? null,
+    sidang_invitation_note: r.sidang_invitation_note ?? null,
+    sidang_invitation_sent_at: r.sidang_invitation_sent_at ?? null,
+    sidang_invitation_by_name: inv?.full_name ?? null,
   };
 }
 
@@ -144,9 +181,15 @@ export function canViewSubmission(user: SessionUser, sub: RklRow): boolean {
   return true;
 }
 
-export async function getSubmission(id: string, user: SessionUser): Promise<RklRow> {
-  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new RklError(404, "Pengajuan tidak ditemukan.");
-  const { data, error } = await db().from("wwtp_rkl_submissions").select(SELECT_SUB).eq("id", id).maybeSingle();
+export async function getSubmission(idOrReg: string, user: SessionUser): Promise<RklRow> {
+  const key = decodeURIComponent(idOrReg || "").trim();
+  const isUuid = /^[0-9a-f-]{36}$/i.test(key);
+  const isReg = /^[A-Z0-9-]{4,40}$/i.test(key);
+  if (!isUuid && !isReg) throw new RklError(404, "Pengajuan tidak ditemukan.");
+  const q = db().from("wwtp_rkl_submissions").select(SELECT_SUB);
+  const { data, error } = isUuid
+    ? await q.eq("id", key).maybeSingle()
+    : await q.eq("register_number", key.toUpperCase()).maybeSingle();
   if (error) throw new RklError(500, error.message);
   if (!data) throw new RklError(404, "Pengajuan tidak ditemukan.");
   const sub = mapSub(data as unknown as RawSub);
@@ -170,6 +213,32 @@ export async function listDocuments(submissionId: string): Promise<RklDocRow[]> 
     uploaded_by_user_id: d.uploaded_by_user_id,
     uploaded_by_name: one(d.uploader)?.full_name ?? "-",
     created_at: d.created_at,
+  }));
+}
+
+export async function listInvitationDocuments(submissionId: string): Promise<RklDocRow[]> {
+  const { data, error } = await db()
+    .from("wwtp_documents")
+    .select(
+      "id, version_number, original_filename, original_size_bytes, uploaded_by_user_id, created_at, doc_category, uploader:wwtp_users!wwtp_documents_uploaded_by_user_id_fkey(full_name)"
+    )
+    .eq("entity_type", "official_letter")
+    .eq("entity_id", submissionId)
+    .order("created_at", { ascending: true });
+  if (error) throw new RklError(500, error.message);
+  return (
+    data as unknown as Array<
+      RklDocRow & { uploader: { full_name: string } | { full_name: string }[] | null }
+    >
+  ).map((d) => ({
+    id: d.id,
+    version_number: d.version_number,
+    original_filename: d.original_filename,
+    original_size_bytes: d.original_size_bytes,
+    uploaded_by_user_id: d.uploaded_by_user_id,
+    uploaded_by_name: one(d.uploader)?.full_name ?? "-",
+    created_at: d.created_at,
+    doc_category: d.doc_category,
   }));
 }
 
@@ -221,16 +290,21 @@ export async function logEvent(
   if (error) throw new RklError(500, `Gagal mencatat kronologi: ${error.message}`);
 }
 
-/** Validasi berkas yang sudah diunggah ke storage: lokasi milik tenant, ukuran ≤ 50 MB, MIME & signature PDF. */
-export async function verifyUploadedPdf(user: SessionUser, objectPath: string): Promise<{ size: number }> {
-  if (!user.tenant_id) throw new RklError(403, "Akun tenant tidak valid.");
-  const prefix = `${user.tenant_id}/`;
-  if (!objectPath.startsWith(prefix) || !/^[0-9a-f-]+\/[0-9a-f-]{36}\.pdf$/i.test(objectPath)) {
+/** Validasi berkas yang sudah diunggah ke storage: lokasi sesuai prefix, ukuran ≤ 50 MB, MIME & signature PDF. */
+export async function verifyUploadedPdf(
+  user: SessionUser,
+  objectPath: string,
+  customFolder?: string
+): Promise<{ size: number }> {
+  const folder = customFolder ?? user.tenant_id;
+  if (!folder) throw new RklError(403, "Akun pengunggah tidak valid.");
+  const prefix = `${folder}/`;
+  if (!objectPath.startsWith(prefix) || !/^[a-z0-9-]+\/[0-9a-f-]{36}\.pdf$/i.test(objectPath)) {
     throw new RklError(400, "Lokasi berkas tidak valid.");
   }
   const sb = db();
   const fileName = objectPath.slice(prefix.length);
-  const { data: listed, error } = await sb.storage.from(RKL_BUCKET).list(user.tenant_id, { search: fileName, limit: 5 });
+  const { data: listed, error } = await sb.storage.from(RKL_BUCKET).list(folder, { search: fileName, limit: 5 });
   if (error) throw new RklError(500, error.message);
   const obj = listed?.find((o) => o.name === fileName);
   if (!obj) throw new RklError(400, "Berkas belum terunggah. Silakan unggah ulang.");
@@ -300,6 +374,43 @@ export async function insertDocument(
     // Rollback aman: hapus berkas orphan dari storage jika simpan metadata gagal
     await sb.storage.from(RKL_BUCKET).remove([objectPath]).catch(() => {});
     throw new RklError(500, `Gagal menyimpan dokumen: ${error.message}`);
+  }
+  return data.id as string;
+}
+
+export async function insertInvitationDocument(
+  user: SessionUser,
+  submissionId: string,
+  tenantId: string,
+  version: number,
+  objectPath: string,
+  filename: string,
+  size: number,
+  docCategory: "surat_undangan_sidang" | "lampiran_undangan_sidang"
+): Promise<string> {
+  const sb = db();
+  const { data, error } = await sb
+    .from("wwtp_documents")
+    .insert({
+      entity_type: "official_letter",
+      entity_id: submissionId,
+      tenant_id: tenantId,
+      doc_category: docCategory,
+      version_number: version,
+      is_active_final: true,
+      original_filename: filename,
+      mime_type: "application/pdf",
+      original_size_bytes: size,
+      storage_status: "active_supabase",
+      supabase_bucket: RKL_BUCKET,
+      supabase_object_path: objectPath,
+      uploaded_by_user_id: user.id,
+    })
+    .select("id")
+    .single();
+  if (error) {
+    await sb.storage.from(RKL_BUCKET).remove([objectPath]).catch(() => {});
+    throw new RklError(500, `Gagal menyimpan dokumen undangan: ${error.message}`);
   }
   return data.id as string;
 }

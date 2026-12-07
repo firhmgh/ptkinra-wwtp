@@ -26,6 +26,8 @@ export interface RklListRow {
   locked_by_name: string | null;
   submitted_at: string;
   updated_at: string;
+  sidang_date?: string | null;
+  sidang_invitation_sent_at?: string | null;
 }
 
 interface Props {
@@ -99,7 +101,7 @@ export function RklListClient({ user, initialData, initialTab = "semua", canRevi
       });
       const json = await res.json();
       if (res.ok && json.status) {
-        router.push(`/rkl-rpl/${id}`);
+        router.push(`/rkl-rpl/${encodeURIComponent(json.data?.register_number || id)}`);
       } else {
         setToast(json.message || "Gagal mengambil berkas.");
       }
@@ -184,9 +186,9 @@ export function RklListClient({ user, initialData, initialTab = "semua", canRevi
     {
       key: "status",
       label: "Status",
-      exportValue: (r) => rklStatusMeta(r.status).label,
+      exportValue: (r) => rklStatusMeta(r.status, r).label,
       render: (r) => {
-        const m = rklStatusMeta(r.status);
+        const m = rklStatusMeta(r.status, r);
         return <Chip tone={m.tone} label={m.label} />;
       },
     },
@@ -213,7 +215,7 @@ export function RklListClient({ user, initialData, initialTab = "semua", canRevi
               <span>{busyId === r.id ? "..." : "Periksa"}</span>
             </button>
           )}
-          <Link href={`/rkl-rpl/${r.id}`} className="btn btn-secondary btn-sm">
+          <Link href={`/rkl-rpl/${encodeURIComponent(r.register_number)}`} className="btn btn-secondary btn-sm">
             <Eye className="w-3.5 h-3.5" />
             <span>Detail</span>
           </Link>
@@ -254,7 +256,7 @@ export function RklListClient({ user, initialData, initialTab = "semua", canRevi
           searchPlaceholder="Cari nomor register, tenant, atau judul kegiatan..."
           exportFileName="daftar-rkl-rpl-kinra"
           emptyMessage={isTenant ? "Belum ada pengajuan. Klik “Unggah Dokumen RKL-RPL” untuk memulai." : "Tidak ada pengajuan pada daftar ini."}
-          onRowClick={(r) => router.push(`/rkl-rpl/${r.id}`)}
+          onRowClick={(r) => router.push(`/rkl-rpl/${encodeURIComponent(r.register_number)}`)}
         />
       </div>
 

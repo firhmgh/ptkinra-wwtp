@@ -107,7 +107,7 @@ export default async function DashboardPage() {
                           <td className="text-xs text-muted whitespace-nowrap">{s.locked_by_name || "Belum diperiksa"}</td>
                           <td><Chip tone={st.tone} label={st.label} /></td>
                           <td>
-                            <Link href={`/rkl-rpl/${s.id}`} className="btn btn-secondary btn-sm">Detail</Link>
+                            <Link href={`/rkl-rpl/${encodeURIComponent(s.register_number)}`} className="btn btn-secondary btn-sm">Detail</Link>
                           </td>
                         </tr>
                       );
