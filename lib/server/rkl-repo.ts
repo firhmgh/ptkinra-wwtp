@@ -103,17 +103,37 @@ export function canManageSidang(user: SessionUser): boolean {
   );
 }
 
-const SELECT_SUB =
-  "id, register_number, tenant_id, submission_type, project_title, status, revision_round, locked_by_user_id, submitted_at, updated_at, completed_at, sidang_date, sidang_time, sidang_location, sidang_notes, sidang_scheduled_at, sidang_invitation_number, sidang_invitation_subject, sidang_invitation_note, sidang_invitation_sent_at, tenant:wwtp_tenants(company_name, tenant_code), locker:wwtp_users!wwtp_rkl_submissions_locked_by_user_id_fkey(full_name), scheduler:wwtp_users!wwtp_rkl_submissions_sidang_scheduled_by_user_id_fkey(full_name), inviter:wwtp_users!wwtp_rkl_submissions_sidang_invitation_by_user_id_fkey(full_name)";
+const SELECT_SUB_BASE =
+  "id, register_number, tenant_id, submission_type, project_title, status, revision_round, locked_by_user_id, submitted_at, updated_at, completed_at, sidang_date, tenant:wwtp_tenants(company_name, tenant_code), locker:wwtp_users!wwtp_rkl_submissions_locked_by_user_id_fkey(full_name)";
 
-type RawSub = Omit<
-  RklRow,
-  "tenant_name" | "tenant_code" | "locked_by_name" | "sidang_scheduled_by_name" | "sidang_invitation_by_name"
-> & {
+const SELECT_SUB_FULL =
+  "id, register_number, tenant_id, submission_type, project_title, status, revision_round, locked_by_user_id, submitted_at, updated_at, completed_at, sidang_date, sidang_time, sidang_location, sidang_notes, sidang_scheduled_by_user_id, sidang_scheduled_at, sidang_invitation_number, sidang_invitation_subject, sidang_invitation_note, sidang_invitation_sent_at, sidang_invitation_by_user_id, tenant:wwtp_tenants(company_name, tenant_code), locker:wwtp_users!wwtp_rkl_submissions_locked_by_user_id_fkey(full_name)";
+
+type RawSub = {
+  id: string;
+  register_number: string;
+  tenant_id: string;
+  submission_type: string;
+  project_title: string;
+  status: string;
+  revision_round: number;
+  locked_by_user_id: string | null;
+  submitted_at: string;
+  updated_at: string;
+  completed_at: string | null;
+  sidang_date?: string | null;
+  sidang_time?: string | null;
+  sidang_location?: string | null;
+  sidang_notes?: string | null;
+  sidang_scheduled_by_user_id?: string | null;
+  sidang_scheduled_at?: string | null;
+  sidang_invitation_number?: string | null;
+  sidang_invitation_subject?: string | null;
+  sidang_invitation_note?: string | null;
+  sidang_invitation_sent_at?: string | null;
+  sidang_invitation_by_user_id?: string | null;
   tenant: { company_name: string; tenant_code: string } | { company_name: string; tenant_code: string }[] | null;
   locker: { full_name: string } | { full_name: string }[] | null;
-  scheduler: { full_name: string } | { full_name: string }[] | null;
-  inviter: { full_name: string } | { full_name: string }[] | null;
 };
 
 function one<T>(v: T | T[] | null): T | null {
@@ -121,11 +141,9 @@ function one<T>(v: T | T[] | null): T | null {
   return v;
 }
 
-function mapSub(r: RawSub): RklRow {
+function mapSub(r: RawSub, userNames: Map<string, string>): RklRow {
   const t = one(r.tenant);
   const l = one(r.locker);
-  const sc = one(r.scheduler);
-  const inv = one(r.inviter);
   return {
     id: r.id,
     register_number: r.register_number,
@@ -146,31 +164,64 @@ function mapSub(r: RawSub): RklRow {
     sidang_location: r.sidang_location ?? null,
     sidang_notes: r.sidang_notes ?? null,
     sidang_scheduled_at: r.sidang_scheduled_at ?? null,
-    sidang_scheduled_by_name: sc?.full_name ?? null,
+    sidang_scheduled_by_name: r.sidang_scheduled_by_user_id
+      ? userNames.get(r.sidang_scheduled_by_user_id) ?? null
+      : null,
     sidang_invitation_number: r.sidang_invitation_number ?? null,
     sidang_invitation_subject: r.sidang_invitation_subject ?? null,
     sidang_invitation_note: r.sidang_invitation_note ?? null,
     sidang_invitation_sent_at: r.sidang_invitation_sent_at ?? null,
-    sidang_invitation_by_name: inv?.full_name ?? null,
+    sidang_invitation_by_name: r.sidang_invitation_by_user_id
+      ? userNames.get(r.sidang_invitation_by_user_id) ?? null
+      : null,
   };
+}
+
+async function resolveUserNames(rows: RawSub[]): Promise<Map<string, string>> {
+  const ids = Array.from(
+    new Set(
+      rows
+        .flatMap((r) => [r.sidang_scheduled_by_user_id, r.sidang_invitation_by_user_id])
+        .filter((v): v is string => Boolean(v))
+    )
+  );
+  const map = new Map<string, string>();
+  if (ids.length === 0) return map;
+  const { data } = await db().from("wwtp_users").select("id, full_name").in("id", ids);
+  for (const u of data || []) {
+    if (u.id && u.full_name) map.set(u.id, u.full_name);
+  }
+  return map;
 }
 
 /** Daftar pengajuan sesuai role: Tenant → miliknya; Reviewer → antrean + yang dikunci olehnya; internal lain → semua (baca saja). */
 export async function listSubmissions(user: SessionUser): Promise<RklRow[]> {
-  let q = db()
-    .from("wwtp_rkl_submissions")
-    .select(SELECT_SUB)
-    .eq("is_demo", false)
-    .order("submitted_at", { ascending: false });
-  if (user.role === "tenant") {
-    if (!user.tenant_id) return [];
-    q = q.eq("tenant_id", user.tenant_id);
-  } else if (user.role === "reviewer") {
-    q = q.or(`status.eq.menunggu_reviewer,locked_by_user_id.eq.${user.id}`);
+  if (user.role === "tenant" && !user.tenant_id) return [];
+
+  const runQuery = (selectCols: string) => {
+    let q = db()
+      .from("wwtp_rkl_submissions")
+      .select(selectCols)
+      .eq("is_demo", false)
+      .order("submitted_at", { ascending: false });
+    if (user.role === "tenant" && user.tenant_id) {
+      q = q.eq("tenant_id", user.tenant_id);
+    } else if (user.role === "reviewer") {
+      q = q.or(`status.eq.menunggu_reviewer,locked_by_user_id.eq.${user.id}`);
+    }
+    return q;
+  };
+
+  let { data, error } = await runQuery(SELECT_SUB_FULL);
+  if (error && (error.code === "42703" || error.code === "PGRST204")) {
+    const fallback = await runQuery(SELECT_SUB_BASE);
+    data = fallback.data;
+    error = fallback.error;
   }
-  const { data, error } = await q;
   if (error) throw new RklError(500, `Gagal memuat pengajuan: ${error.message}`);
-  return (data as unknown as RawSub[]).map(mapSub);
+  const rawRows = (data || []) as unknown as RawSub[];
+  const userNames = await resolveUserNames(rawRows);
+  return rawRows.map((r) => mapSub(r, userNames));
 }
 
 export function canViewSubmission(user: SessionUser, sub: RklRow): boolean {
@@ -186,13 +237,23 @@ export async function getSubmission(idOrReg: string, user: SessionUser): Promise
   const isUuid = /^[0-9a-f-]{36}$/i.test(key);
   const isReg = /^[A-Z0-9-]{4,40}$/i.test(key);
   if (!isUuid && !isReg) throw new RklError(404, "Pengajuan tidak ditemukan.");
-  const q = db().from("wwtp_rkl_submissions").select(SELECT_SUB);
-  const { data, error } = isUuid
-    ? await q.eq("id", key).maybeSingle()
-    : await q.eq("register_number", key.toUpperCase()).maybeSingle();
+
+  const runQuery = (selectCols: string) => {
+    const q = db().from("wwtp_rkl_submissions").select(selectCols);
+    return isUuid ? q.eq("id", key).maybeSingle() : q.eq("register_number", key.toUpperCase()).maybeSingle();
+  };
+
+  let { data, error } = await runQuery(SELECT_SUB_FULL);
+  if (error && (error.code === "42703" || error.code === "PGRST204")) {
+    const fallback = await runQuery(SELECT_SUB_BASE);
+    data = fallback.data;
+    error = fallback.error;
+  }
   if (error) throw new RklError(500, error.message);
   if (!data) throw new RklError(404, "Pengajuan tidak ditemukan.");
-  const sub = mapSub(data as unknown as RawSub);
+  const raw = data as unknown as RawSub;
+  const userNames = await resolveUserNames([raw]);
+  const sub = mapSub(raw, userNames);
   if (!canViewSubmission(user, sub)) throw new RklError(403, "Anda tidak memiliki akses ke pengajuan ini.");
   return sub;
 }

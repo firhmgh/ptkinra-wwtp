@@ -13,3 +13,5 @@ ALTER TABLE public.wwtp_rkl_submissions
   ADD COLUMN IF NOT EXISTS sidang_invitation_note TEXT,
   ADD COLUMN IF NOT EXISTS sidang_invitation_sent_at TIMESTAMPTZ,
   ADD COLUMN IF NOT EXISTS sidang_invitation_by_user_id UUID REFERENCES public.wwtp_users(id);
+
+NOTIFY pgrst, 'reload schema';
