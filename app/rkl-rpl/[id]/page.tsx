@@ -20,7 +20,7 @@ export default async function RklDetailPage({ params }: { params: { id: string }
   const [docs, events] = await Promise.all([listDocuments(sub.id), listTimeline(sub.id)]);
 
   return (
-    <AppShell user={session} eyebrow={`Detail RKL-RPL · ${sub.register_number}`}>
+    <AppShell user={session} eyebrow="Detail Pengajuan RKL-RPL">
       <RklDetailClient
         user={session}
         sub={sub}

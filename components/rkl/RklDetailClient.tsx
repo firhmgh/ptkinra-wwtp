@@ -205,11 +205,15 @@ export function RklDetailClient({ user, sub, docs, events, canReview, canApprove
 
   return (
     <div className="space-y-5">
-      {/* Header Ringkas (Tanpa Pengulangan Informasi Kronologi) */}
+      {/* Header Ringkas (Satu Hierarki Jelas, Tanpa Pengulangan) */}
       <div className="card flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="eyebrow">{sub.register_number} · {sub.tenant_code}</div>
-          <h2 className="text-xl font-bold text-ink mt-1">{sub.project_title}</h2>
+          <h2 className="text-xl font-bold text-ink leading-snug">{sub.project_title}</h2>
+          <p className="text-xs text-muted mt-1">
+            <span className="font-mono font-semibold text-brand">{sub.register_number}</span>
+            <span className="mx-1.5">·</span>
+            <span>{sub.tenant_name}</span>
+          </p>
         </div>
         <Chip tone={st.tone} label={st.label} />
       </div>
