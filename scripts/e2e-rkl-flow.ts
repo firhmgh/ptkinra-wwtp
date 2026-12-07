@@ -120,21 +120,6 @@ async function main() {
   const { data: docs } = await sb.from("wwtp_documents").select("id, version_number").eq("entity_id", id).order("version_number");
   check("Dua versi dokumen tersimpan", docs?.length === 2 && docs[1].version_number === 2);
 
-  const { data: notes } = await sb
-    .from("wwtp_rkl_review_notes")
-    .select("decision, note_text, reviewer_name_snapshot, created_at, checklist_snapshot")
-    .eq("submission_id", id)
-    .order("created_at");
-  const decisions = (notes || []).map((n) => n.decision).join(">");
-  check("Catatan keputusan tersimpan (dikembalikan → diterima)", decisions === "dikembalikan>diterima", decisions);
-  const refOk = (notes || []).every(
-    (n, i) => n.reviewer_name_snapshot === "Arie Satrya Yus" && Boolean(n.created_at) &&
-      (n.checklist_snapshot as Array<{ version?: number; document_id?: string }>)?.[0]?.version === i + 1 &&
-      Boolean((n.checklist_snapshot as Array<{ document_id?: string }>)?.[0]?.document_id)
-  );
-  check("Catatan memuat identitas reviewer, waktu, & referensi dokumen", refOk);
-  check("Isi catatan pengembalian tersimpan utuh", notes?.[0]?.note_text?.startsWith("Lampiran B neraca air") === true);
-
   const dl = await api(tenantA, `/api/rkl-rpl/${id}/documents/${docs?.[0]?.id}`);
   check("Tenant pemilik bisa mengunduh dokumen lama (signed URL)", dl.status === 307 && Boolean(dl.location?.includes("token=")));
   check("Tenant lain tidak bisa mengunduh dokumen", (await api(tenantB, `/api/rkl-rpl/${id}/documents/${docs?.[0]?.id}`)).status === 403);

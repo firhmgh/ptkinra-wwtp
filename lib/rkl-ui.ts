@@ -20,13 +20,6 @@ export const RKL_EVENT_LABEL: Record<string, string> = {
   RKL_REUPLOAD: "Dokumen diunggah ulang",
 };
 
-/** Nilai internal keputusan reviewer (sama di frontend, API, dan database — migration 006). */
-export const RKL_DECISION = {
-  accept: "diterima",
-  return: "dikembalikan",
-} as const;
-export type RklDecision = (typeof RKL_DECISION)[keyof typeof RKL_DECISION];
-
 /** Tab sidebar / filter daftar. */
 export const RKL_TABS = {
   semua: (_s: string) => true,
